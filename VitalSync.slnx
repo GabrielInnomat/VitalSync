@@ -46,6 +46,10 @@
     <Project Path="src/Services/Nutrition/VitalSync.Nutrition.Api/VitalSync.Nutrition.Api.csproj" />
     <Project Path="src/Services/Nutrition/VitalSync.Nutrition.MigrationService/VitalSync.Nutrition.MigrationService.csproj" />
   </Folder>
+  <Folder Name="/src/Services/People/">
+    <Project Path="src/Services/People/VitalSync.People.Api/VitalSync.People.Api.csproj" />
+    <Project Path="src/Services/People/VitalSync.People.MigrationService/VitalSync.People.MigrationService.csproj" />
+  </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/VitalSync.Analyzers/VitalSync.Analyzers.csproj" />
     <Project Path="tools/VitalSync.DesignTokens.Contrast/VitalSync.DesignTokens.Contrast.csproj" />

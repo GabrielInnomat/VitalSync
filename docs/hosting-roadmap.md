@@ -92,6 +92,8 @@ inside the system knows whose data it concerns.
   services, and every context that stores personal data scopes it to its user.
 - **Access moves** — Cloudflare Access is not removed. It moves from guarding the application to
   guarding only the monitoring.
+- **The navigation shows the user** — the "Profil" entry shows the user's avatar and display name
+  in place of its icon and title, and still leads to the profile page.
 
 ## Who can reach what in each stage
 

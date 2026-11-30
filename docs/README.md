@@ -23,12 +23,14 @@ code, or in the [Thessera](./technologies.md) repository for anything the platfo
 
 ## The business
 
-- **[Nutrition](./domains/nutrition.md)** — ingredients, recipes, meal plans, shopping lists and
-  nutrient intake.
-- **[Fitness](./domains/fitness.md)** — exercises, workout plans, workout sessions and energy
-  expenditure.
-- **[Health Analytics](./domains/health-analytics.md)** — insights derived from the other two
-  domains.
+- **[People](./domains/people.md)** — personal profiles, body measurements and daily activity over
+  time, households, explicit data sharing and cross-domain user preferences.
+- **[Nutrition](./domains/nutrition.md)** — ingredients, recipes, meal plans, shopping lists,
+  consumption, nutrient intake and dietary profiles.
+- **[Fitness](./domains/fitness.md)** — exercises, workout templates, training plans, workout
+  sessions, active energy expenditure and training motivation.
+- **[Health Analytics](./domains/health-analytics.md)** — trends, energy balance and goal tracking
+  combined from People, Nutrition and Fitness.
 
 Each domain document defines its own vocabulary, because a ubiquitous language belongs to its
 bounded context.

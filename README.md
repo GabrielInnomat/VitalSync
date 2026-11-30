@@ -3,7 +3,7 @@
 [![deploy](https://github.com/GabrielInnomat/VitalSync/actions/workflows/deploy.yml/badge.svg)](https://github.com/GabrielInnomat/VitalSync/actions/workflows/deploy.yml)
 
 > A cloud-native, distributed platform unifying **nutrition**, **fitness**, and **health analytics**
-> in a single application.
+> for individuals and households in a single application.
 
 VitalSync lets users manage nutrition- and workout-related information and derive meaningful insights
 from the collected data. It is built as a distributed system of independent microservices following
@@ -19,7 +19,7 @@ Everything about how VitalSync works lives in [`docs/`](./docs/README.md).
 - [Testing](./docs/testing.md) — what is tested at which level
 - [Glossary](./docs/glossary.md) — the vocabulary the documents share
 
-Business domains: [Nutrition](./docs/domains/nutrition.md) ·
+Business domains: [People](./docs/domains/people.md) · [Nutrition](./docs/domains/nutrition.md) ·
 [Fitness](./docs/domains/fitness.md) · [Health Analytics](./docs/domains/health-analytics.md)
 
 ## Repository structure
@@ -31,6 +31,7 @@ VitalSync/
 │   ├── Bff/                     Backend-for-Frontend
 │   ├── Frontend/                Blazor client
 │   └── Services/                One folder per microservice, each with an Api and a MigrationService
+│       ├── People/
 │       ├── Nutrition/
 │       ├── Fitness/
 │       └── HealthAnalytics/

@@ -3,7 +3,7 @@
 ## What VitalSync is
 
 A cloud-native, distributed platform unifying **nutrition**, **fitness**, and **health analytics**
-behind a single Blazor UI. Built as independent ASP.NET Core microservices using **DDD**, **CQRS**,
+for individuals and households behind a single Blazor UI. Built as independent ASP.NET Core microservices using **DDD**, **CQRS**,
 and **selective Event Sourcing**.
 
 Technical and architectural decisions are mandatory. Business and domain details are refined
@@ -52,7 +52,8 @@ VitalSync/
 │   ├── Aspire/
 │   ├── Bff/
 │   ├── Frontend/                   VitalSync.Web | VitalSync.DesignSystem (RCL: tokens + components)
-│   └── Services/                   Nutrition | Fitness | HealthAnalytics, each Api + MigrationService
+│   └── Services/                   People | Nutrition | Fitness | HealthAnalytics,
+│                                   each Api + MigrationService
 ├── docs/                           architecture.md, patterns.md, technologies.md, testing.md,
 │                                   design-system/, hosting.md, hosting-roadmap.md,
 │                                   glossary.md, domains/
@@ -63,9 +64,14 @@ VitalSync/
 
 ## Business domains
 
-**Nutrition** covers ingredients, recipes, meal plans, shopping lists and nutrient intake.
-**Fitness** covers exercises, workout plans, workout sessions and energy expenditure.
-**Health Analytics** derives insights from both.
+**People** covers personal profiles, body measurements and daily activity over time, households,
+explicit data sharing and cross-domain user preferences.
+**Nutrition** covers ingredients, recipes, meal plans, shopping lists, consumption, nutrient intake
+and dietary profiles.
+**Fitness** covers exercises, workout templates, training plans, workout sessions, active energy
+expenditure and training motivation.
+**Health Analytics** combines data from People, Nutrition and Fitness into trends, balances and
+goal tracking.
 
 Bounded-context decomposition is iterative — see `docs/domains/`.
 

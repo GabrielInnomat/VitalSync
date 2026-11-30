@@ -57,7 +57,7 @@ removes the stored choice rather than storing a third value, and its label names
 currently delivers — "System (Hell)" — so the option never hides which theme it means, and a screen
 reader hears it as part of the option's name.
 
-**The settings page is interactive; the theme itself stays in the browser.** The page renders over
+**The profile page is interactive; the theme itself stays in the browser.** The page renders over
 the server and binds the radio group like any other form field, so the choice passes through the
 server and can later be stored with the user instead of the device. Writing the choice and setting
 `data-theme` is one call into a small JavaScript module. Until the circuit connects, the page cannot
@@ -183,7 +183,7 @@ generic library ships.
 
 **Phosphor is the source of every icon.** Generic UI icons (warning, info, close, chevron) come
 from **Phosphor** (MIT-licensed, free), and so do the icons of the app's areas in the
-[navigation](./layout-and-maintenance.md#app-navigation): a house, a fork and knife, a barbell, a line chart, a gear. Phosphor
+[navigation](./layout-and-maintenance.md#app-navigation): a house, a fork and knife, a barbell, a line chart, a person in a circle. Phosphor
 ships every icon in several weights on one consistent 256-unit grid. VitalSync uses the **Fill**
 weight throughout. That matters directly for WCAG 1.4.1: a critical and a warning icon differ in
 shape, not in colour alone.

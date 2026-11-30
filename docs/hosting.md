@@ -66,7 +66,7 @@ GitHub, so this opens nothing on the computer.
 
 ## What runs
 
-- **The application** — the three services, the BFF and the web frontend. Each restarts unless it
+- **The application** — the four services, the BFF and the web frontend. Each restarts unless it
   was stopped deliberately.
 - **The migration workers** — one per bounded context. Each runs once per deployment, creates its
   context's two databases if they are missing, and exits.

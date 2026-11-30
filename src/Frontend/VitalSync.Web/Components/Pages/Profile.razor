@@ -1,14 +1,14 @@
-@page "/settings"
+@page "/profile"
 @rendermode InteractiveServer
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<PageTitle>Einstellungen · VitalSync</PageTitle>
+<PageTitle>Profil · VitalSync</PageTitle>
 
-<PageHeader Title="Einstellungen" />
+<PageHeader Title="Profil" />
 
-<Form Model="_settings">
-    <RadioGroup @bind-Value="_settings.Appearance"
+<Form Model="_preferences">
+    <RadioGroup @bind-Value="_preferences.Appearance"
                 @bind-Value:after="ChooseAsync"
                 Label="Darstellung"
                 Info="„System“ folgt der Einstellung deines Geräts.">
@@ -21,10 +21,10 @@
 @code {
     private const string ModulePath = "./theme.js";
 
-    private readonly SettingsModel _settings = new();
+    private readonly PreferencesModel _preferences = new();
     private IJSObjectReference? _module;
     private IJSObjectReference? _watch;
-    private DotNetObjectReference<Settings>? _self;
+    private DotNetObjectReference<Profile>? _self;
     private string? _systemTheme;
 
     private string SystemLabel => _systemTheme switch
@@ -42,7 +42,7 @@
         }
 
         _module = await JS.InvokeAsync<IJSObjectReference>("import", ModulePath).ConfigureAwait(true);
-        _settings.Appearance = await _module.InvokeAsync<string>("storedChoice").ConfigureAwait(true);
+        _preferences.Appearance = await _module.InvokeAsync<string>("storedChoice").ConfigureAwait(true);
         _systemTheme = await _module.InvokeAsync<string>("systemTheme").ConfigureAwait(true);
         _self = DotNetObjectReference.Create(this);
         _watch = await _module.InvokeAsync<IJSObjectReference>("watchTheme", _self).ConfigureAwait(true);
@@ -52,7 +52,7 @@
     [JSInvokable]
     public async Task OnThemeChanged(string choice, string systemTheme)
     {
-        _settings.Appearance = choice;
+        _preferences.Appearance = choice;
         _systemTheme = systemTheme;
         await InvokeAsync(StateHasChanged).ConfigureAwait(true);
     }
@@ -61,7 +61,7 @@
     {
         if (_module is not null)
         {
-            await _module.InvokeVoidAsync("chooseTheme", _settings.Appearance).ConfigureAwait(true);
+            await _module.InvokeVoidAsync("chooseTheme", _preferences.Appearance).ConfigureAwait(true);
         }
     }
 
@@ -88,7 +88,7 @@
         GC.SuppressFinalize(this);
     }
 
-    private sealed class SettingsModel
+    private sealed class PreferencesModel
     {
         public string? Appearance { get; set; }
     }

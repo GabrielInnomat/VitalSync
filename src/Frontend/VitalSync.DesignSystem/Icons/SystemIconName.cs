@@ -15,7 +15,7 @@ public enum SystemIconName
     ForkKnife,
     Barbell,
     ChartLine,
-    Gear,
+    UserCircle,
     List,
     ArrowUp,
     ArrowDown,

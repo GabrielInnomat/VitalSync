@@ -125,7 +125,7 @@ Keep all four in a password manager as well. `aspire deploy` stores them in plai
 `src/Aspire/VitalSync.AppHost/aspire-output/.env.Production`, which Git ignores, and below
 `%USERPROFILE%\.aspire\deployments\`.
 
-4. Check that the containers run. The three migration workers have exited, which is expected; every
+4. Check that the containers run. The four migration workers have exited, which is expected; every
    other container is `Up`. The Compose project defines no health checks, so Docker shows no health
    state.
 
@@ -141,7 +141,7 @@ docker network ls --filter name=aspire-vitalsync
 ```
 
 ```powershell
-foreach ($service in 'web-frontend', 'backend-for-frontend', 'nutrition-service', 'fitness-service', 'health-analytics-service') { docker run --rm --network <network> curlimages/curl:8.17.0 -sS "http://${service}:8081/health" }
+foreach ($service in 'web-frontend', 'backend-for-frontend', 'people-service', 'nutrition-service', 'fitness-service', 'health-analytics-service') { docker run --rm --network <network> curlimages/curl:8.17.0 -sS "http://${service}:8081/health" }
 ```
 
 Each answers `Healthy`.

@@ -48,6 +48,9 @@ if (!isPublishMode)
     postgres.WithPgAdmin(pgAdmin => pgAdmin.WithImageTag("9.15.0"));
 }
 
+var peopleWrite = postgres.AddDatabase("people-write", "people-write");
+var peopleRead = postgres.AddDatabase("people-read", "people-read");
+
 var nutritionWrite = postgres.AddDatabase("nutrition-write", "nutrition-write");
 var nutritionRead = postgres.AddDatabase("nutrition-read", "nutrition-read");
 
@@ -56,6 +59,12 @@ var fitnessRead = postgres.AddDatabase("fitness-read", "fitness-read");
 
 var healthAnalyticsWrite = postgres.AddDatabase("health-analytics-write", "health-analytics-write");
 var healthAnalyticsRead = postgres.AddDatabase("health-analytics-read", "health-analytics-read");
+
+var peopleMigrationService = builder.AddDotnetProject("people-migration-service", "../../Services/People/VitalSync.People.MigrationService/VitalSync.People.MigrationService.csproj")
+    .WithReference(peopleWrite)
+    .WaitFor(peopleWrite)
+    .WithReference(peopleRead)
+    .WaitFor(peopleRead);
 
 var nutritionMigrationService = builder.AddDotnetProject("nutrition-migration-service", "../../Services/Nutrition/VitalSync.Nutrition.MigrationService/VitalSync.Nutrition.MigrationService.csproj")
     .WithReference(nutritionWrite)
@@ -74,6 +83,16 @@ var healthAnalyticsMigrationService = builder.AddDotnetProject("health-analytics
     .WaitFor(healthAnalyticsWrite)
     .WithReference(healthAnalyticsRead)
     .WaitFor(healthAnalyticsRead);
+
+var peopleService = AsHostedService(builder.AddDotnetProject("people-service", "../../Services/People/VitalSync.People.Api/VitalSync.People.Api.csproj"))
+    .WithReference(peopleRead)
+    .WaitFor(peopleRead)
+    .WithReference(peopleWrite)
+    .WaitFor(peopleWrite)
+    .WithReference(messaging)
+    .WaitFor(messaging)
+    .WaitForCompletion(peopleMigrationService)
+    .WithHttpHealthCheck("/health");
 
 var nutritionService = AsHostedService(builder.AddDotnetProject("nutrition-service", "../../Services/Nutrition/VitalSync.Nutrition.Api/VitalSync.Nutrition.Api.csproj"))
     .WithReference(nutritionRead)
@@ -106,6 +125,8 @@ var healthAnalyticsService = AsHostedService(builder.AddDotnetProject("health-an
     .WithHttpHealthCheck("/health");
 
 var backendForFrontend = AsHostedService(builder.AddDotnetProject("backend-for-frontend", "../../Bff/VitalSync.Bff/VitalSync.Bff.csproj"))
+    .WithReference(peopleService)
+    .WaitFor(peopleService)
     .WithReference(nutritionService)
     .WaitFor(nutritionService)
     .WithReference(fitnessService)

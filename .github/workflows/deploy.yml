@@ -84,7 +84,7 @@ jobs:
         run: |
           Import-Module .\tools\hosting\VitalSyncHosting.psm1
           $network = "$(Resolve-ComposeProject)_aspire"
-          foreach ($service in 'web-frontend', 'backend-for-frontend', 'nutrition-service', 'fitness-service', 'health-analytics-service') {
+          foreach ($service in 'web-frontend', 'backend-for-frontend', 'people-service', 'nutrition-service', 'fitness-service', 'health-analytics-service') {
             $healthy = $false
             for ($attempt = 1; $attempt -le 24 -and -not $healthy; $attempt++) {
               $answer = (Invoke-Docker -Arguments @('run', '--rm', '--network', $network, 'curlimages/curl:8.17.0', '-sS', '--max-time', '3', "http://${service}:8081/health") -AllowFailure).Output.Trim()

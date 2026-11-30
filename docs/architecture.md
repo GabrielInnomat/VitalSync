@@ -88,9 +88,9 @@ The system is composed and run by the .NET Aspire AppHost in `src/Aspire/VitalSy
 - **`<context>-write` and `<context>-read`** — the database pair each context owns.
 - **`<context>-migration-service`** — the migration worker, which runs to completion before its
   service starts.
-- **`nutrition-service`, `fitness-service`, `health-analytics-service`** — the microservices, each
-  gated on a `/health` check.
-- **`backend-for-frontend`** — fans out to the three services.
+- **`people-service`, `nutrition-service`, `fitness-service`, `health-analytics-service`** — the
+  microservices, each gated on a `/health` check.
+- **`backend-for-frontend`** — fans out to the four services.
 - **`web-frontend`** — the Blazor client, and the only externally reachable endpoint.
 
 Adding a bounded context means adding this same set: two databases, one migration worker, one

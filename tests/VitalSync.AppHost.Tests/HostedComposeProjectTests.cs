@@ -6,10 +6,10 @@ namespace VitalSync.AppHost.Tests;
 public class HostedComposeProjectTests(PublishedComposeProject compose) : IClassFixture<PublishedComposeProject>
 {
     private static readonly string[] HostedProjects =
-        ["nutrition-service", "fitness-service", "health-analytics-service", "backend-for-frontend", "web-frontend"];
+        ["people-service", "nutrition-service", "fitness-service", "health-analytics-service", "backend-for-frontend", "web-frontend"];
 
     private static readonly string[] MigrationWorkers =
-        ["nutrition-migration-service", "fitness-migration-service", "health-analytics-migration-service"];
+        ["people-migration-service", "nutrition-migration-service", "fitness-migration-service", "health-analytics-migration-service"];
 
     public static TheoryData<string> LongRunningServices =>
         [.. HostedProjects, "messaging", "postgres", "pgadmin"];
