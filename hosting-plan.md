@@ -35,6 +35,8 @@ parameters stay as they are.
    checkout. Not before the transfer: GitHub redirects only from the old address to the new one.
 5. **Deploy once** — start the pipeline by hand. Both jobs pass, and `docker compose ls` still
    shows exactly `aspire-vitalsync-ba398fcb`.
+6. **Check the Copilot app** — the project in the app points to `gaweCodes/VitalSync`, or is added
+   again, and the repository memories of Copilot are still there, or are stored again.
 
 ## Stage 2 — public, through Cloudflare Tunnel and Cloudflare Access
 
