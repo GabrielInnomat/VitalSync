@@ -1,6 +1,6 @@
 # VitalSync
 
-[![deploy](https://github.com/GabrielInnomat/VitalSync/actions/workflows/deploy.yml/badge.svg)](https://github.com/GabrielInnomat/VitalSync/actions/workflows/deploy.yml)
+[![deploy](https://github.com/gaweCodes/VitalSync/actions/workflows/deploy.yml/badge.svg)](https://github.com/gaweCodes/VitalSync/actions/workflows/deploy.yml)
 
 > A cloud-native, distributed platform unifying **nutrition**, **fitness**, and **health analytics**
 > for individuals and households in a single application.

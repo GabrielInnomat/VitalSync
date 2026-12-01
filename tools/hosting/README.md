@@ -70,7 +70,7 @@ described in [Hosting](../../docs/hosting.md#how-a-change-reaches-it).
 3. Configure the runner with the token shown on that page, then answer its questions:
 
 ```powershell
-.\config.cmd --url https://github.com/GabrielInnomat/VitalSync --token <token>
+.\config.cmd --url https://github.com/gaweCodes/VitalSync --token <token>
 ```
 
    - **Additional labels** — `vitalsync`. The pipeline runs only on a runner with this label.
@@ -94,7 +94,7 @@ kept parameters depend on the checkout's path.
    the runner has already run a job, the folder exists and only the `Set-Location` is needed.
 
 ```powershell
-git clone https://github.com/GabrielInnomat/VitalSync.git C:\actions-runner\_work\VitalSync\VitalSync
+git clone https://github.com/gaweCodes/VitalSync.git C:\actions-runner\_work\VitalSync\VitalSync
 ```
 
 ```powershell
