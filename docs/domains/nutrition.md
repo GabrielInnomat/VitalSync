@@ -135,6 +135,9 @@ Consumption does not require a plan entry. A user can record unplanned recipes, 
 entries with estimated nutritional values (such as restaurant or takeaway food) at any time. Free
 entries contribute to nutrient intake, not to recipe history or recipe suggestions.
 
+Each consumption records the **local calendar day** it counts for, determined once in the person's
+time zone, as described in [Patterns](../patterns.md#time-and-calendar-days).
+
 ### Dietary profile
 
 A user's **allergies**, **intolerances**, **dietary forms** (such as vegetarian or vegan) and food
@@ -160,8 +163,9 @@ None yet.
   [Health Analytics](./health-analytics.md) would consume. Recipes themselves stay inside
   Nutrition.
 - **Consumed candidates:** household membership changes from [People](./people.md), used to scope
-  meal plans and shopping lists without synchronous cross-service calls, and the removal of a
-  person, which erases the personal data Nutrition holds about them.
+  meal plans and shopping lists without synchronous cross-service calls; the time zone from
+  [People](./people.md), which defines a consumption's day; and the removal of a person, which
+  erases the personal data Nutrition holds about them.
 
 ## Open questions
 

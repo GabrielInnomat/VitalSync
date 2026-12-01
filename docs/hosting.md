@@ -140,17 +140,26 @@ before it counts.**
   its table counts. Each dump is read back once before it is kept, and an interrupted run never
   leaves something that looks like a backup.
 - **Where** — in a folder outside the Docker volumes, so losing a volume does not lose its backups.
-  A fixed number of the newest backups is kept.
+- **How long** — a backup is removed once it is older than 30 days, regardless of how many backups
+  exist. Personal data that was [erased](./patterns.md#erasing-personal-data) therefore survives in
+  a backup for at most 30 days.
 - **Checking** — a backup can be restored into a throwaway PostgreSQL container and compared with
   its manifest and its roles, without touching the running system.
 - **Restoring** — a restore into the running system stops every service that uses the databases,
   creates the roles the server does not have yet, recreates each database from the backup, checks
   it against the manifest and starts the services again. Roles that already exist are left as they
   are, so a restore never replaces a password the running system uses.
+- **Erasures after a restore** — a restore must not bring back personal data that was
+  [erased](./patterns.md#erasing-personal-data) after the backup was taken. Every context keeps the
+  identifiers of the persons it has erased in its write database, which a restore replaces as
+  well. A restore into the running system therefore reads every context's list before replacing
+  the databases and writes it back afterwards, and each context erases every listed person again.
+  If the running system itself is lost, only the erasures since the newest backup are missing.
+  This arrives together with the first context that erases personal data.
 - **The broker** — its volume is not backed up. Integration events leave a service through its
   outbox, which lives in that service's database, so the databases are what has to survive. This
   is to be confirmed once real messages flow.
-- **Schedule** — backups are meant to run as a scheduled task on the computer.
+- **Schedule** — backups are meant to run once a day as a scheduled task on the computer.
 
 ## Monitoring
 

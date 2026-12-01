@@ -46,6 +46,10 @@ recorded energy and nutrient intake, estimated resting and everyday activity exp
 workout expenditure, training activity and the resulting energy balance. Retroactive corrections
 arriving from People, Nutrition or Fitness update the affected day idempotently.
 
+A day is the **local calendar day** each fact carries from the context that recorded it, never one
+Health Analytics derives from an instant. Weekly overviews begin on the first day of the week the
+person set in [People](./people.md). See [Patterns](../patterns.md#time-and-calendar-days).
+
 ### Health goal
 
 An optional, user-owned aggregate representing a personal target — such as a target weight, daily
@@ -104,8 +108,8 @@ None yet.
 
 - **Consumed candidates:**
   - From [People](./people.md): profile baseline attributes (date of birth, biological sex), body
-    weight, height, daily activity level time series, data-sharing grants/revocations, and the
-    removal of a person, which erases everything held about them.
+    weight, height, daily activity level time series, the first day of the week, data-sharing
+    grants/revocations, and the removal of a person, which erases everything held about them.
   - From [Nutrition](./nutrition.md): recorded, corrected and deleted consumption carrying its
     nutritional values, and meal slots explicitly marked as nothing eaten.
   - From [Fitness](./fitness.md): completed, corrected and deleted workout sessions with timing,
@@ -123,8 +127,6 @@ None yet.
   recorded or measured inputs?
 - How does a day without recorded intake become distinguishable from a day on which nothing was
   eaten, given what [Nutrition](./nutrition.md) publishes?
-- Which time zone and first day of the week define a "day" and a "week" for daily summaries and
-  periodic overviews — presumably a preference owned by [People](./people.md)?
 - How does active workout expenditure from [Fitness](./fitness.md) combine with baseline and
   everyday activity expenditure without counting resting expenditure twice?
 - Where do the nutrient trends here end and the nutrient intake calculated in

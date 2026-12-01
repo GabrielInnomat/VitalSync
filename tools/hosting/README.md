@@ -277,11 +277,13 @@ docker compose -p <project> start
 folder `vitalsync-<timestamp>` below the destination: one custom-format dump per database, the
 server's roles in `globals.sql`, and a `manifest.json` that lists the databases and their table
 counts. Each dump is read back once before it is kept. The folder only receives its final name once
-everything is complete, so an interrupted run never looks like a backup. The newest `-Keep`
-backups stay, older ones are removed.
+everything is complete, so an interrupted run never looks like a backup. After a successful run, every
+backup older than 30 days is removed, however few backups there are, so personal data erased from
+the running system survives in a backup for at most 30 days. The age is taken from the timestamp in
+the folder name. The script is meant to run once a day.
 
 ```powershell
-.\tools\hosting\Backup-VitalSync.ps1 -Destination "$env:USERPROFILE\Documents\Backups\VitalSync" -Keep 14
+.\tools\hosting\Backup-VitalSync.ps1 -Destination "$env:USERPROFILE\Documents\Backups\VitalSync"
 ```
 
 ## Restore

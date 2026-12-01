@@ -5,7 +5,9 @@ and daily activity evolve over time, which household they belong to, who may vie
 data, and their cross-domain defaults.
 
 **Status:** the bounded context is cut but not implemented. The service exists as a skeleton without
-domain code, so everything below describes intent rather than shipped behavior.
+domain code, so everything below describes intent rather than shipped behavior. Implementation
+starts with the profile, body measurements and daily activity, the time zone and first day of the
+week, and removing a person; households and data sharing follow later.
 
 ## Purpose
 
@@ -17,9 +19,9 @@ the single source of truth and publishes changes asynchronously via integration 
 service ever queries it synchronously.
 
 People is **not an authentication service**. Login, credentials and tokens are handled by an
-identity provider as outlined in the [Hosting roadmap](../hosting-roadmap.md). People links to the
-authenticated identity by user identifier and owns only the domain-level representation of the
-person.
+identity provider as outlined in the [Hosting roadmap](../hosting-roadmap.md). People maps the
+authenticated identity to a person identifier of its own and owns only the domain-level
+representation of the person.
 
 Domain-specific goals (such as target weight or calorie targets), training level, injuries,
 allergies, intolerances and dietary forms are deliberately **out of scope** here; they belong to the
@@ -38,7 +40,9 @@ allergies, intolerances and dietary forms to [Nutrition](./nutrition.md).
 - Grant and revoke explicit permission for other people — inside or outside the household — to view
   personal data in downstream contexts.
 - Maintain user-level application defaults that do not belong to any single business domain (such as
-  the preferred colour theme), while allowing individual devices to override them locally.
+  the time zone, the first day of the week and the preferred colour theme), while allowing
+  individual devices to override them locally where that makes sense.
+- Remove a person, erasing their personal data in every context.
 
 ## Core concepts
 
@@ -52,12 +56,26 @@ All physiological attributes are optional. If they are missing, automatic calcul
 downstream contexts (such as energy expenditure estimates or baseline energy needs) simply remain
 unavailable without blocking use of the application.
 
+### Person identifier
+
+Every person is identified by a **person identifier** that People generates. People keeps the
+mapping from the authenticated identity to it, and every other context names a person by the person
+identifier alone — in its own data, in every integration event and in every call it receives. The
+identity provider can therefore change without touching any context but People, and no context
+other than People ever sees an identity-provider value.
+
+People creates the person the first time an authenticated identity is mapped.
+
 ### Body measurement and daily activity
 
 Timestamped physical and lifestyle facts about a person over time. In the initial scope this covers
 **body weight**, **height** and **daily activity level** (non-exercise everyday movement such as
 sedentary versus physically active work), all recorded as histories rather than overwritten single
 values so growth, job changes and long-term trends remain accurate across past periods.
+
+Each entry records the instant it was taken and the **local calendar day** the person saw at that
+moment. The calendar day is kept as a fact and never recomputed, so a later change of time zone
+never moves a past entry to another day.
 
 Downstream contexts take only what they need from these events — for example,
 [Fitness](./fitness.md) keeps the latest weight together with date of birth and biological sex
@@ -98,38 +116,69 @@ professionals) through one consistent mechanism.
 ### Preferences
 
 User-level default settings that apply across the application rather than inside a single business
-domain (such as the preferred colour theme). Device-specific overrides remain local to the device
-rather than being managed server-side.
+domain. Device-specific overrides remain local to the device rather than being managed server-side.
+
+- **Time zone** — the zone in which the person's local calendar day is determined.
+- **First day of the week** — where a week begins for weekly goals and overviews.
+- **Colour theme** — the preferred appearance of the application.
+
+The time zone and the first day of the week are owned here so that [Nutrition](./nutrition.md),
+[Fitness](./fitness.md) and [Health Analytics](./health-analytics.md) share one definition of
+"day" and "week". Both have
+defaults suited to Switzerland, so a person who never sets them still gets consistent days and
+weeks.
+
+### Removing a person
+
+Removing a person erases their personal data **physically**, in People and in every other context.
+Nothing is kept in encrypted or anonymized form.
+
+- **Everything is found by person identifier.** Every context stores the personal data it holds so
+  that it can be found by the person identifier alone.
+- **Every context erases completely.** People publishes that the person was removed, and each
+  context deletes what it holds about that person from its write database, its event store and its
+  read database. An event-sourced stream is deleted as a whole.
+- **Backups do not bring data back.** Backups expire after a bounded retention period, and every
+  context, People included, keeps the identifiers of the persons it has erased so that it can apply
+  its erasures again after a restore, as described in [Patterns](../patterns.md#erasing-personal-data)
+  and [Hosting](../hosting.md#backups).
 
 ## Persistence strategy
 
-**Not yet decided.** Following the per-aggregate rule in [Patterns](../patterns.md):
+Following the per-aggregate rule in [Patterns](../patterns.md):
 
-- **State-stored candidates:** person profile, preferences, household membership and active sharing
-  grants are largely CRUD-shaped, where full edit history has no clear business value.
-- **Event-sourced candidate:** **body measurements and daily activity** (weight, height and daily
-  activity level over time) are append-only by nature and carry genuine analytical value, including
-  retroactive corrections.
+- **State-stored:** the person and the preferences are CRUD-shaped, where full edit history has no
+  clear business value.
+- **Event-sourced:** the **body measurement history** — weight, height and daily activity level over
+  time, one stream per person — is append-only by nature and carries genuine analytical value,
+  including retroactive corrections.
+- **State-stored candidates, not yet decided:** household membership and active sharing grants.
 
 ## Integration events
 
-None yet. People acts primarily as an upstream publisher for the other bounded contexts.
+People acts primarily as an upstream publisher for the other bounded contexts. Its routing keys take
+the form `people.<event>`, and every event names the person by person identifier.
 
-- **Published candidates:**
-  - Profile created or baseline physiological attributes updated — consumed by
+- **Published:**
+  - Profile created or changed, including the baseline physiological attributes — consumed by
     [Fitness](./fitness.md) and [Health Analytics](./health-analytics.md).
   - Body weight, height or daily activity level recorded or corrected — consumed by
     [Fitness](./fitness.md) (latest body weight) and [Health Analytics](./health-analytics.md)
     (full time series).
+  - Time zone changed — consumed by [Nutrition](./nutrition.md) and [Fitness](./fitness.md) to
+    determine the day of a consumption or a session.
+  - First day of the week changed — consumed by [Fitness](./fitness.md) and
+    [Health Analytics](./health-analytics.md).
+  - Person removed — consumed by [Nutrition](./nutrition.md), [Fitness](./fitness.md) and
+    [Health Analytics](./health-analytics.md), each erasing the personal data it holds about that
+    person.
+- **Published candidates, not yet decided:**
   - Household created, member joined, or member left (household changed) — consumed by
     [Nutrition](./nutrition.md) to scope meal plans and shopping lists.
   - Data sharing granted, updated or revoked — consumed by
     [Health Analytics](./health-analytics.md) (and other contexts if shared later) to enforce
     read-only visibility without synchronous cross-service calls.
-  - Person removed (account closed) — consumed by [Nutrition](./nutrition.md),
-    [Fitness](./fitness.md) and [Health Analytics](./health-analytics.md), each erasing the
-    personal data it holds about that person.
-- **Consumed candidates:** none expected initially.
+- **Consumed:** none expected initially.
 
 ## Open questions
 
@@ -146,14 +195,11 @@ None yet. People acts primarily as an upstream publisher for the other bounded c
   as nutrition, fitness or body metrics)?
 - Which additional body measurements, if any, should join weight, height and daily activity level
   later?
-- Which exact cross-domain preferences belong here beyond the colour theme? The **time zone** and
-  the **first day of the week** are strong candidates, because [Fitness](./fitness.md) (weekly
-  goals) and [Health Analytics](./health-analytics.md) (daily summaries, weekly overviews) need the
-  same definition of "day" and "week".
-- Which identifier do integration events carry to name a person — the identity provider's user
-  identifier or a People-owned person identifier — given that the other contexts speak of the
-  "user"?
-- How do closing an account, erasing personal data and exporting it on request work across all
-  contexts, as health data requires under data-protection law?
+- Which further cross-domain preferences belong here beyond the time zone, the first day of the
+  week and the colour theme?
+- How does exporting a person's data on request work across all contexts, as health data requires
+  under data-protection law?
+- Should a dedicated data-protection capability later hold the record of erasures and exports,
+  instead of each context keeping its own?
 - Who delivers notifications such as household invitations or newly granted data sharing — People
   itself, or a separate notification capability shared by all contexts?

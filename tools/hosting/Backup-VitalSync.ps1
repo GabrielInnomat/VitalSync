@@ -1,13 +1,13 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $Destination,
-    [ValidateRange(1, 1000)] [int] $Keep = 14,
     [string] $Project
 )
 
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'VitalSyncHosting.psm1') -Force
 
+$retentionDays = 30
 $Project = Resolve-ComposeProject -Project $Project
 $postgres = Get-ServiceContainer -Project $Project -Service 'postgres'
 $databases = Get-ApplicationDatabases -Container $postgres
@@ -62,10 +62,12 @@ finally {
     Invoke-Docker -Arguments @('exec', $postgres, 'rm', '-rf', $inContainer) -AllowFailure | Out-Null
 }
 
+$cutoff = (Get-Date).AddDays(-$retentionDays)
 Get-ChildItem -LiteralPath $Destination -Directory |
-    Where-Object { $_.Name -match '^vitalsync-\d{8}-\d{6}$' } |
-    Sort-Object Name -Descending |
-    Select-Object -Skip $Keep |
+    Where-Object {
+        $_.Name -match '^vitalsync-(\d{8}-\d{6})$' -and
+        [datetime]::ParseExact($Matches[1], 'yyyyMMdd-HHmmss', [cultureinfo]::InvariantCulture) -lt $cutoff
+    } |
     ForEach-Object {
         Write-Host "Removing the old backup $($_.Name)"
         Remove-Item -LiteralPath $_.FullName -Recurse -Force

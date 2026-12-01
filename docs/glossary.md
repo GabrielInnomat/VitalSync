@@ -35,6 +35,19 @@ other services only asynchronously.
 The shared vocabulary of a bounded context, used identically by domain experts, documentation and
 code. It is valid inside its context only.
 
+## Across contexts
+
+### Local calendar day
+
+The day a fact counts for, as the person saw it in their own time zone when recording it. It is
+stored next to the UTC instant and never recomputed, so a later change of time zone never moves a
+past fact to another day.
+
+### Person identifier
+
+The identifier [People](./domains/people.md#person-identifier) gives a person. Every context names
+a person by it alone; only People knows which authenticated identity it belongs to.
+
 ## Tactical design
 
 ### Aggregate

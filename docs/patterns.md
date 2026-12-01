@@ -181,6 +181,12 @@ field that needs history belongs to an event-sourced aggregate.
 
 A rebuild is invoked explicitly, never automatically, and it publishes no integration events.
 
+The read side follows the same layering as the write side. A **query handler** lives in the
+application layer and reads through a **narrow interface per read model**, shaped for the queries it
+serves rather than as a generic repository. The implementation of that interface, the projection
+handlers and the rebuild live in infrastructure, against the read database. A query handler can
+therefore be tested without a database, like a command handler.
+
 ## Integration events
 
 An integration event is a message published to the messaging backbone to communicate **across**
@@ -243,3 +249,55 @@ rules follow from it:
 Delivery is durable end to end: the exchange, the queues and the sending endpoint are all durable,
 so an outgoing event is persisted before it is sent. Neither a broker restart nor a process crash
 between commit and acknowledgement loses an integration event.
+
+## Contracts
+
+A service exposes two kinds of contract, and each lives in a project of its own:
+
+- **`VitalSync.<Context>.Grpc.Contracts`** — the code-first gRPC contracts the BFF calls. Only the
+  service's own Api and the BFF reference it.
+- **`VitalSync.<Context>.IntegrationEvents`** — the integration events the service publishes. The
+  service's own infrastructure and the infrastructure of every consuming service reference it.
+
+Neither project references anything of the service it belongs to, and both carry built-in .NET types
+only — never a domain type, a Thessera type or a type of another contract project. A consumer
+therefore never takes on the publisher's domain model, and the gRPC surface and the published
+events can evolve independently of each other. An architecture test checks these reference rules
+for every service.
+
+**A read model, a gRPC contract and an integration event are always separate types**, even when they
+look alike. Each one changes for its own reason — a new screen, a new call, a new consumer — and
+sharing a type would force a change in one onto the others. The mapping between them sits at the
+edge that needs it: the Api maps between gRPC contracts and the application layer, and
+infrastructure maps domain events to integration events.
+
+## Time and calendar days
+
+Every point in time is stored as an **instant in UTC**.
+
+A fact that belongs to a day — a measurement, a meal, a workout — also stores the **local calendar
+day** it counts for, determined once in the person's time zone when the fact is recorded. The
+calendar day is a fact in its own right and is never recomputed from the instant. A later change of
+time zone, travel or a daylight-saving switch therefore never moves a past fact to another day, and
+daily and weekly figures stay as they were when they were recorded.
+
+The time zone and the first day of the week are owned by [People](./domains/people.md) as
+preferences, so every context uses one definition of "day" and "week".
+
+## Erasing personal data
+
+Personal data is erased **physically**. It is never kept in encrypted or anonymized form in place
+of deletion.
+
+- **Everything is found by person identifier.** Every context stores the personal data it holds so
+  that it can be found by the person identifier alone, without a scan of foreign keys or payloads.
+- **Every context erases completely.** When [People](./domains/people.md) publishes that a person
+  was removed, each context deletes what it holds about that person from its write database, its
+  event store and its read database. An event-sourced stream is deleted as a whole, not masked,
+  so a rebuild cannot bring the data back.
+- **Every context remembers its own erasures.** Each context keeps the identifiers of the persons
+  it has erased — and nothing else about them — in its write database, in the same form in every
+  context. It depends on no other context to know what it has erased.
+- **Backups do not bring data back.** Backups expire after a bounded retention period, and each
+  context applies its erasures again after a restore, as described in
+  [Hosting](./hosting.md#backups).

@@ -80,7 +80,8 @@ preferred **planning mode** as a Fitness setting:
 
 - **Weekly goal mode:** the user sets a weekly session target (for example three sessions per
   week), optionally paired with preferred training days and an ordered workout rotation. Shifting a
-  session to another day within the week keeps the target intact.
+  session to another day within the week keeps the target intact. A week begins on the first day
+  of the week the person set in [People](./people.md).
 - **Calendar mode:** specific workouts are scheduled onto specific dates over a defined period.
 
 Changing the planning mode does not interrupt a running plan; the new mode takes effect once the
@@ -103,6 +104,9 @@ compose exercises spontaneously, or log a **free activity** (such as hiking or f
 duration and estimated energy expenditure. Sessions can be recorded live while training or entered
 retroactively. Free activities contribute to active energy expenditure and activity history, not to
 exercise-specific progression.
+
+Each session records the **local calendar day** it counts for, determined once in the person's time
+zone, as described in [Patterns](../patterns.md#time-and-calendar-days).
 
 ### Active energy expenditure
 
@@ -138,8 +142,9 @@ None yet.
   [Health Analytics](./health-analytics.md) would consume.
 - **Consumed candidates:** profile baseline attributes (date of birth, biological sex) and body
   weight updates from [People](./people.md), used locally to estimate active energy expenditure
-  without synchronous cross-service calls, and the removal of a person, which erases the personal
-  data Fitness holds about them.
+  without synchronous cross-service calls; the time zone and first day of the week from
+  [People](./people.md), which define a session's day and the training week; and the removal of a
+  person, which erases the personal data Fitness holds about them.
 
 ## Open questions
 

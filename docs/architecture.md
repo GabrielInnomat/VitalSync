@@ -38,11 +38,18 @@ These rules are mandatory.
 A service never reads another context's database either. Cross-context data arrives exclusively as
 an [integration event](./patterns.md#integration-events).
 
+**The person is passed explicitly.** The BFF is the only tier that knows the authenticated identity.
+It has [People](./domains/people.md#person-identifier) map that identity to a person identifier and
+passes the person identifier in every call to a service. No service knows a "current user", and a
+service never sees an identity-provider value. Until the own login of the
+[Hosting roadmap](./hosting-roadmap.md) exists, the BFF uses one configured identity, so the
+services stay unchanged when real login arrives.
+
 ## Service anatomy
 
 Every microservice is built the same way, and dependencies point inward: the domain knows nothing
 about the application layer, which knows nothing about infrastructure. A contract lives in the
-innermost layer that consumes it.
+innermost layer that consumes it. Each layer is a project of its own.
 
 - **Domain** — aggregates, entities, value objects and domain events. No infrastructure, no
   third-party types.
@@ -50,6 +57,14 @@ innermost layer that consumes it.
 - **Infrastructure** — persistence, messaging and the wiring that binds the layers to real
   products.
 - **Api** — the gRPC endpoint the BFF calls, plus health endpoints.
+
+Next to the layers sit two contract projects, which reference nothing of the service:
+
+- **gRPC contracts** — the calls the BFF makes, referenced only by the Api and the BFF.
+- **Integration events** — the events the service publishes, referenced by its own infrastructure
+  and by the infrastructure of every consuming service.
+
+The rules for both are in [Patterns](./patterns.md#contracts).
 
 Alongside each service sits a **migration worker**: a short-lived host that brings the context's
 databases to the current schema and then exits. The service waits for it to finish before starting.

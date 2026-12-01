@@ -52,8 +52,9 @@ VitalSync/
 │   ├── Aspire/
 │   ├── Bff/
 │   ├── Frontend/                   VitalSync.Web | VitalSync.DesignSystem (RCL: tokens + components)
-│   └── Services/                   People | Nutrition | Fitness | HealthAnalytics,
-│                                   each Api + MigrationService
+│   └── Services/                   People | Nutrition | Fitness | HealthAnalytics, each
+│                                   Domain | Application | Infrastructure | Api |
+│                                   Grpc.Contracts | IntegrationEvents | MigrationService
 ├── docs/                           architecture.md, patterns.md, technologies.md, testing.md,
 │                                   design-system/, hosting.md, hosting-roadmap.md,
 │                                   glossary.md, domains/
