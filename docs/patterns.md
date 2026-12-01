@@ -259,11 +259,15 @@ A service exposes two kinds of contract, and each lives in a project of its own:
 - **`VitalSync.<Context>.IntegrationEvents`** — the integration events the service publishes. The
   service's own infrastructure and the infrastructure of every consuming service reference it.
 
-Neither project references anything of the service it belongs to, and both carry built-in .NET types
-only — never a domain type, a Thessera type or a type of another contract project. A consumer
-therefore never takes on the publisher's domain model, and the gRPC surface and the published
-events can evolve independently of each other. An architecture test checks these reference rules
-for every service.
+Neither project references anything of the service it belongs to or another contract project, and
+each references exactly one package: the gRPC contracts reference `protobuf-net.Grpc` for the
+code-first attributes, and the integration events reference `GaWeCodes.Thessera.Application`, used
+solely for `IIntegrationEvent` and `[IntegrationEventTopic]`, which make a type an integration event
+and name its topic. The members of both carry built-in .NET types only — never a domain type, a
+Thessera type or a type of another contract project. A consumer therefore never takes on the
+publisher's domain model, and the gRPC surface and the published events can evolve independently of
+each other. An architecture test reads the project files of every service and checks these
+reference rules, so a new service is covered the moment it exists.
 
 **A read model, a gRPC contract and an integration event are always separate types**, even when they
 look alike. Each one changes for its own reason — a new screen, a new call, a new consumer — and
