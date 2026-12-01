@@ -58,6 +58,10 @@ innermost layer that consumes it. Each layer is a project of its own.
   products.
 - **Api** — the gRPC endpoint the BFF calls, plus health endpoints.
 
+No layer references a layer of another service, and an architecture test reads the project files of
+every service and fails on any reference that points outward or across services. It is described in
+[Testing](./testing.md#project-references).
+
 Next to the layers sit two contract projects, which reference nothing of the service:
 
 - **gRPC contracts** — the calls the BFF makes, referenced only by the Api and the BFF.

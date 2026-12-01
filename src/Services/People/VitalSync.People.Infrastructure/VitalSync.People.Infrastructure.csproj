@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="GaWeCodes.Thessera.Analyzers" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VitalSync.People.Application\VitalSync.People.Application.csproj" />
+    <ProjectReference Include="..\VitalSync.People.IntegrationEvents\VitalSync.People.IntegrationEvents.csproj" />
+  </ItemGroup>
+
+</Project>

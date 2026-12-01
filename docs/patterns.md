@@ -260,7 +260,8 @@ A service exposes two kinds of contract, and each lives in a project of its own:
   service's own infrastructure and the infrastructure of every consuming service reference it.
 
 Neither project references anything of the service it belongs to or another contract project, and
-each references exactly one package: the gRPC contracts reference `protobuf-net.Grpc` for the
+each references exactly one package at run time — build-time analyzers do not count: the gRPC
+contracts reference `protobuf-net.Grpc` for the
 code-first attributes, and the integration events reference `GaWeCodes.Thessera.Application`, used
 solely for `IIntegrationEvent` and `[IntegrationEventTopic]`, which make a type an integration event
 and name its topic. The members of both carry built-in .NET types only — never a domain type, a

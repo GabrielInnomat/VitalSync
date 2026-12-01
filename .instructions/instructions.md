@@ -60,7 +60,8 @@ VitalSync/
 │                                   glossary.md, domains/
 ├── tools/                          build-time checks, hosting scripts and the operations guide,
 │                                   not shipped
-└── tests/
+└── tests/                          mirrors src; a service's tests under Services/<Context>/,
+                                    reference rules in VitalSync.Architecture.Tests
 ```
 
 ## Business domains

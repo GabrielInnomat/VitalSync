@@ -4,9 +4,11 @@ Automated tests cover the services and their integrations. This document describ
 at which level and the principles behind it; the tools themselves are described in
 [Technologies](./technologies.md).
 
-**Status:** the BFF and the services exist as skeletons without domain code and have no test
-projects yet. The test categories and the one-to-one mirroring below describe intent for them; the
-sections from [Design token contrast](#design-token-contrast) onward describe tests that exist.
+**Status:** the BFF and the services exist as skeletons without domain code. The People service has
+its test projects, each holding a placeholder test until its first real one exists, because a test
+project without tests fails the run; the BFF and the other services have none yet. The test
+categories and the project layout below describe intent for them; the sections from
+[Design token contrast](#design-token-contrast) onward describe tests that exist.
 
 ## Test categories
 
@@ -19,7 +21,10 @@ sections from [Design token contrast](#design-token-contrast) onward describe te
 - **Integration tests** — several components together against real infrastructure in containers.
 - **Component communication tests** — gRPC contracts and the publishing and consuming of messages.
 
-Test projects mirror the source structure one to one.
+Every project with behaviour of its own has a test project, which mirrors its place in the source
+tree: the tests of a service project sit under `tests/Services/<Context>/`, named after the project
+they test. A project without behaviour of its own has none — a contract project carries only data,
+and a migration worker only calls code that is tested where it lives.
 
 ## Principles
 
@@ -102,6 +107,20 @@ checked in two places.
 
 Both sides share one scanner per syntax, which understands strings, so a URL or a `/*` inside a
 string literal is not taken for a comment.
+
+## Project references
+
+The layering of a service and the isolation between services are rules about which project may
+reference which, and the compiler accepts any reference it is given. An architecture test therefore
+reads the project file of every project under `src` and checks each reference against the rules in
+[Architecture](./architecture.md#service-anatomy) and [Patterns](./patterns.md#contracts). It reads
+the project files rather than the compiled assemblies, because the compiler drops a reference that
+no code uses yet, and such a reference would be invisible until the first line that uses it.
+
+A project is recognised as a layer of a service by where it sits and what it is called, so a new
+service is checked the moment its folders exist. A project in a service folder that matches no
+layer fails the test instead of being ignored. Each rule is also tested against a small composition
+of two services, so a forbidden reference is proven to be caught rather than assumed to be.
 
 ## Checks by hand
 

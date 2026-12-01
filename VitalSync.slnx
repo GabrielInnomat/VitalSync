@@ -48,15 +48,28 @@
   </Folder>
   <Folder Name="/src/Services/People/">
     <Project Path="src/Services/People/VitalSync.People.Api/VitalSync.People.Api.csproj" />
+    <Project Path="src/Services/People/VitalSync.People.Application/VitalSync.People.Application.csproj" />
+    <Project Path="src/Services/People/VitalSync.People.Domain/VitalSync.People.Domain.csproj" />
+    <Project Path="src/Services/People/VitalSync.People.Grpc.Contracts/VitalSync.People.Grpc.Contracts.csproj" />
+    <Project Path="src/Services/People/VitalSync.People.Infrastructure/VitalSync.People.Infrastructure.csproj" />
+    <Project Path="src/Services/People/VitalSync.People.IntegrationEvents/VitalSync.People.IntegrationEvents.csproj" />
     <Project Path="src/Services/People/VitalSync.People.MigrationService/VitalSync.People.MigrationService.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/VitalSync.Analyzers/VitalSync.Analyzers.csproj" />
     <Project Path="tools/VitalSync.DesignTokens.Contrast/VitalSync.DesignTokens.Contrast.csproj" />
   </Folder>
+  <Folder Name="/tests/Services/" />
+  <Folder Name="/tests/Services/People/">
+    <Project Path="tests/Services/People/VitalSync.People.Api.Tests/VitalSync.People.Api.Tests.csproj" />
+    <Project Path="tests/Services/People/VitalSync.People.Application.Tests/VitalSync.People.Application.Tests.csproj" />
+    <Project Path="tests/Services/People/VitalSync.People.Domain.Tests/VitalSync.People.Domain.Tests.csproj" />
+    <Project Path="tests/Services/People/VitalSync.People.Infrastructure.Tests/VitalSync.People.Infrastructure.Tests.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/VitalSync.Analyzers.Tests/VitalSync.Analyzers.Tests.csproj" />
     <Project Path="tests/VitalSync.AppHost.Tests/VitalSync.AppHost.Tests.csproj" />
+    <Project Path="tests/VitalSync.Architecture.Tests/VitalSync.Architecture.Tests.csproj" />
     <Project Path="tests/VitalSync.DesignSystem.Tests/VitalSync.DesignSystem.Tests.csproj" />
     <Project Path="tests/VitalSync.DesignTokens.Contrast.Tests/VitalSync.DesignTokens.Contrast.Tests.csproj" />
     <Project Path="tests/VitalSync.ServiceDefaults.Tests/VitalSync.ServiceDefaults.Tests.csproj" />

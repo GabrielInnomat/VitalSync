@@ -1,0 +1,125 @@
+namespace VitalSync.Architecture.Tests;
+
+public sealed class ReferenceRuleTests
+{
+    private const string Analyzers = "GaWeCodes.Thessera.Analyzers";
+
+    [Fact]
+    public void The_source_projects_follow_the_reference_rules()
+    {
+        var projects = SourceProjects.Load(Path.Combine(RepositoryRoot(), "src"));
+
+        Assert.Contains(projects, project => project.Name == "VitalSync.People.Domain");
+        Assert.Empty(ReferenceRules.Violations(projects));
+    }
+
+    [Fact]
+    public void A_valid_composition_of_two_services_has_no_violation()
+    {
+        Assert.Empty(ReferenceRules.Violations(ValidComposition()));
+    }
+
+    [Theory]
+    [InlineData("VitalSync.People.Domain", "VitalSync.People.Application")]
+    [InlineData("VitalSync.People.Application", "VitalSync.People.Infrastructure")]
+    [InlineData("VitalSync.People.Application", "VitalSync.People.IntegrationEvents")]
+    [InlineData("VitalSync.People.Infrastructure", "VitalSync.People.Api")]
+    [InlineData("VitalSync.People.Infrastructure", "VitalSync.People.Grpc.Contracts")]
+    [InlineData("VitalSync.People.MigrationService", "VitalSync.People.Grpc.Contracts")]
+    [InlineData("VitalSync.People.Grpc.Contracts", "VitalSync.People.Domain")]
+    [InlineData("VitalSync.People.IntegrationEvents", "VitalSync.People.Domain")]
+    [InlineData("VitalSync.People.IntegrationEvents", "VitalSync.Fitness.IntegrationEvents")]
+    [InlineData("VitalSync.People.Domain", "VitalSync.ServiceDefaults")]
+    [InlineData("VitalSync.Fitness.Application", "VitalSync.People.IntegrationEvents")]
+    [InlineData("VitalSync.Fitness.Infrastructure", "VitalSync.People.Application")]
+    [InlineData("VitalSync.Fitness.Api", "VitalSync.People.Grpc.Contracts")]
+    [InlineData("VitalSync.Bff", "VitalSync.People.IntegrationEvents")]
+    [InlineData("VitalSync.Bff", "VitalSync.People.Application")]
+    [InlineData("VitalSync.Web", "VitalSync.People.Grpc.Contracts")]
+    public void A_forbidden_reference_is_reported(string source, string target)
+    {
+        var projects = ValidComposition()
+            .Select(project => project.Name == source
+                ? project with { ProjectReferences = [.. project.ProjectReferences, target] }
+                : project)
+            .ToList();
+
+        var violation = Assert.Single(ReferenceRules.Violations(projects));
+        Assert.Equal($"{source} must not reference {target}.", violation);
+    }
+
+    [Theory]
+    [InlineData("VitalSync.People.IntegrationEvents", "GaWeCodes.Thessera.Application", "Npgsql")]
+    [InlineData("VitalSync.People.IntegrationEvents", "GaWeCodes.Thessera.Domain", null)]
+    [InlineData("VitalSync.People.Grpc.Contracts", null, null)]
+    [InlineData("VitalSync.People.Grpc.Contracts", "protobuf-net.Grpc", "GaWeCodes.Thessera.Application")]
+    public void A_contract_project_without_exactly_its_one_package_is_reported(string contract, string? firstPackage, string? secondPackage)
+    {
+        var references = new[] { firstPackage, secondPackage }.OfType<string>();
+        var projects = ValidComposition()
+            .Select(project => project.Name == contract
+                ? project with { PackageReferences = [new(Analyzers, BuildOnly: true), .. references.Select(name => new PackageReference(name, BuildOnly: false))] }
+                : project)
+            .ToList();
+
+        var violation = Assert.Single(ReferenceRules.Violations(projects));
+        Assert.StartsWith($"{contract} must reference ", violation, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("VitalSync.People.Helpers", "Services/People/VitalSync.People.Helpers")]
+    [InlineData("VitalSync.Nutrition.Domain", "Services/People/VitalSync.Nutrition.Domain")]
+    [InlineData("VitalSync.People.Reporting.Domain", "Services/People/Reporting/VitalSync.People.Reporting.Domain")]
+    public void A_project_in_a_service_folder_that_is_no_layer_of_it_is_reported(string name, string location)
+    {
+        var projects = ValidComposition()
+            .Append(new ProjectFile(name, location, [], []))
+            .ToList();
+
+        var violation = Assert.Single(ReferenceRules.Violations(projects));
+        Assert.Equal($"{name} in {location} is not a layer of its service.", violation);
+    }
+
+    private static List<ProjectFile> ValidComposition()
+    {
+        List<ProjectFile> projects =
+        [
+            new("VitalSync.ServiceDefaults", "Aspire/VitalSync.ServiceDefaults", [], []),
+            new("VitalSync.DesignSystem", "Frontend/VitalSync.DesignSystem", [], []),
+            new("VitalSync.Web", "Frontend/VitalSync.Web", ["VitalSync.ServiceDefaults", "VitalSync.DesignSystem"], []),
+            new("VitalSync.Bff", "Bff/VitalSync.Bff", ["VitalSync.ServiceDefaults", "VitalSync.People.Grpc.Contracts", "VitalSync.Fitness.Grpc.Contracts"], []),
+        ];
+
+        projects.AddRange(Service("People", []));
+        projects.AddRange(Service("Fitness", ["VitalSync.People.IntegrationEvents"]));
+        return projects;
+    }
+
+    private static IEnumerable<ProjectFile> Service(string context, string[] consumedEvents)
+    {
+        var prefix = $"VitalSync.{context}.";
+        PackageReference[] analyzers = [new(Analyzers, BuildOnly: true)];
+
+        ProjectFile Layer(string layer, string[] references, PackageReference[] packages) =>
+            new(prefix + layer, $"Services/{context}/{prefix}{layer}", references, packages);
+
+        yield return Layer("Domain", [], analyzers);
+        yield return Layer("Application", [prefix + "Domain"], analyzers);
+        yield return Layer("Infrastructure", [prefix + "Application", prefix + "IntegrationEvents", .. consumedEvents], analyzers);
+        yield return Layer("Api", ["VitalSync.ServiceDefaults", prefix + "Infrastructure", prefix + "Grpc.Contracts"], analyzers);
+        yield return Layer("MigrationService", ["VitalSync.ServiceDefaults", prefix + "Infrastructure"], analyzers);
+        yield return Layer("Grpc.Contracts", [], [.. analyzers, new("protobuf-net.Grpc", BuildOnly: false)]);
+        yield return Layer("IntegrationEvents", [], [.. analyzers, new("GaWeCodes.Thessera.Application", BuildOnly: false)]);
+    }
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "VitalSync.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new DirectoryNotFoundException("The repository root with VitalSync.slnx was not found.");
+    }
+}
