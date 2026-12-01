@@ -22,20 +22,25 @@ Its name stays `VitalSync`, so the runner's checkout path, the Compose project a
 parameters stay as they are.
 
 1. **Transfer it** — under **Settings → Danger Zone → Transfer**, to `gaweCodes`, keeping the name
-   `VitalSync`.
+   `VitalSync`. `gaweCodes` accepts it through the confirmation email within one day, otherwise
+   the invitation expires.
 2. **Check the runner** — under **Actions → Runners** of `gaweCodes/VitalSync`. If it is not there,
    register it again as described under "The pipeline" in `tools/hosting/README.md`, with the new
    URL, the label `vitalsync`, the work folder `_work`, and as a service under the owner's account.
 3. **Check the settings** — the approval for fork pull request workflows, only actions created by
    GitHub, the workflow permissions at reading the contents, and the environment `production`
    restricted to `main`.
-4. **Replace the URLs** — `GabrielInnomat` with `gaweCodes` in `README.md`,
+4. **Check the write access** — the account Git signs in with on the development computer must be
+   able to push to `gaweCodes/VitalSync`. A transfer between personal accounts adds
+   `GabrielInnomat` as a collaborator, so pushing keeps working as before. If Git is to sign in as
+   `gaweCodes` instead, change the stored credentials before the next push.
+5. **Replace the URLs** — `GabrielInnomat` with `gaweCodes` in `README.md`,
    `tools/hosting/README.md` and the gallery pages of the design system, and
    `git remote set-url origin https://github.com/gaweCodes/VitalSync.git` in the development
    checkout. Not before the transfer: GitHub redirects only from the old address to the new one.
-5. **Deploy once** — start the pipeline by hand. Both jobs pass, and `docker compose ls` still
+6. **Deploy once** — start the pipeline by hand. Both jobs pass, and `docker compose ls` still
    shows exactly `aspire-vitalsync-ba398fcb`.
-6. **Check the Copilot app** — the project in the app points to `gaweCodes/VitalSync`, or is added
+7. **Check the Copilot app** — the project in the app points to `gaweCodes/VitalSync`, or is added
    again, and the repository memories of Copilot are still there, or are stored again.
 
 ## Stage 2 — public, through Cloudflare Tunnel and Cloudflare Access
