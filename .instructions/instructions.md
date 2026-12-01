@@ -86,6 +86,11 @@ Bounded-context decomposition is iterative — see `docs/domains/`.
 - Each bounded context owns a **write + read database pair**, never shared, no cross-database FKs,
   joins or transactions.
 - `AddThessera` is called **exactly once** per host.
+- **VitalSync follows Thessera's way.** Where Thessera provides a building block or shows how
+  something is done — in its package READMEs, its examples and its architecture decisions —
+  VitalSync uses that block in that way and does not build its own. When VitalSync needs something
+  Thessera does not offer, or Thessera's way does not fit, **tell a human** what is missing and why,
+  before writing any workaround in VitalSync.
 - A new service host follows the form of an existing `Program.cs` exactly. Two things are not visible
   there: the connection names **are** the Aspire resource names, and `AddServiceDefaults()` already
   registers the OpenTelemetry sources `Thessera`, `Npgsql`, `Wolverine` and `Marten` — do not re-add
