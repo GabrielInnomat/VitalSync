@@ -143,6 +143,11 @@ before it counts.**
 - **How long** — a backup is removed once it is older than 30 days, regardless of how many backups
   exist. Personal data that was [erased](./patterns.md#erasing-personal-data) therefore survives in
   a backup for at most 30 days.
+- **Dead letters** — a message that keeps failing is kept as a dead letter in its service's
+  database, with its full payload. Thessera removes a dead letter once it is 30 days old, so
+  personal data in it lives no longer than in a backup. The dead-letter endpoint reports it until
+  then; one nobody looks at in time is gone without having been handled. The retention stays at
+  Thessera's default and would change only through `CustomizeWolverine`.
 - **Checking** — a backup can be restored into a throwaway PostgreSQL container and compared with
   its manifest and its roles, without touching the running system.
 - **Restoring** — a restore into the running system stops every service that uses the databases,
