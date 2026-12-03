@@ -304,7 +304,9 @@ of deletion.
   so a rebuild cannot bring the data back.
 - **Every context remembers its own erasures.** Each context keeps the identifiers of the persons
   it has erased — and nothing else about them — in its write database, in the same form in every
-  context. It depends on no other context to know what it has erased.
+  context. It depends on no other context to know what it has erased. People is the exception: it
+  keeps them in Thessera's record of erased persons, as described in
+  [People](./domains/people.md#removing-a-person).
 - **Backups do not bring data back.** Backups expire after a bounded retention period, and each
   context applies its erasures again after a restore, as described in
   [Hosting](./hosting.md#backups).

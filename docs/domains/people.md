@@ -64,7 +64,28 @@ identifier alone — in its own data, in every integration event and in every ca
 identity provider can therefore change without touching any context but People, and no context
 other than People ever sees an identity-provider value.
 
-People creates the person the first time an authenticated identity is mapped.
+### Authenticated identity
+
+The identity a person signs in with, as the identity provider issues it: its issuer together with
+its subject, so that two identity providers never collide. It is an aggregate of its own, keyed by
+that identity and holding the person identifier it belongs to. The BFF knows only the authenticated
+identity and asks People for the person identifier through it; from there on everything uses the
+person identifier.
+
+- **Keyed by the identity itself.** Because the authenticated identity is the key, a second mapping
+  for the same identity fails when it is stored. Two concurrent first calls therefore never create
+  two persons. A lookup in a read model could not guarantee that, because a read model is updated
+  only after the write has committed.
+- **The person is created on first use.** The first time an unknown authenticated identity arrives,
+  People maps it to a newly generated person identifier, and the person is then created for that
+  identifier in a step of its own. For the short time in between, the mapping exists and the person
+  does not yet.
+- **The person knows its authenticated identity.** The person carries the identity it was created
+  for, so that removing the person can remove the mapping as well.
+- **Changing the identity provider** needs the new identities mapped to the existing person
+  identifiers before the switch, as a migration; otherwise the first sign-in with a new identity
+  creates a new, empty person. Several authenticated identities may point to the same person
+  identifier, so an old and a new identity provider can work side by side for a transition.
 
 ### Body measurement and daily activity
 
@@ -125,6 +146,8 @@ professionals) through one consistent mechanism.
 
 User-level default settings that apply across the application rather than inside a single business
 domain. Device-specific overrides remain local to the device rather than being managed server-side.
+The preferences are part of the person rather than an aggregate of their own: they are created and
+removed with the person and stored alongside it.
 
 - **Time zone** — the zone in which the person's local calendar day is determined.
 - **First day of the week** — where a week begins for weekly goals and overviews.
@@ -147,16 +170,42 @@ Nothing is kept in encrypted or anonymized form.
   context deletes what it holds about that person from its write database, its event store and its
   read database. An event-sourced stream is deleted as a whole.
 - **Backups do not bring data back.** Backups expire after a bounded retention period, and every
-  context, People included, keeps the identifiers of the persons it has erased so that it can apply
-  its erasures again after a restore, as described in [Patterns](../patterns.md#erasing-personal-data)
-  and [Hosting](../hosting.md#backups).
+  context keeps the identifiers of the persons it has erased so that it can apply its erasures again
+  after a restore, as described in [Patterns](../patterns.md#erasing-personal-data) and
+  [Hosting](../hosting.md#backups).
+
+Within People, the person's data spans three aggregates — the person, the body measurement history
+and the authenticated identity — and one command changes one aggregate. The removal therefore
+starts with the person and fans out from there:
+
+- **Thessera starts the erasure.** People erases a person through Thessera's erasure for personal
+  data: it deletes the person's encryption key, records the person identifier as erased, and then
+  sends the command that removes the person. People keeps no list of its own; Thessera's record of
+  erased persons is that list.
+- **The person announces its removal.** Removing the person raises a removal event that carries
+  the person identifier and the authenticated identity, and nothing else.
+- **Each further aggregate is removed by a command of its own.** A reaction to the removal event
+  sends one command for the body measurement history and one for the authenticated identity. Each
+  runs in its own transaction and is retried on failure, so People is consistent again shortly
+  after, not at the moment the person is removed.
+- **Removing what is already gone succeeds.** Every removal command treats a missing aggregate as
+  success, because it may run more than once.
+- **Erasures are applied again at start.** Thessera sends the removal command again at every start
+  for each person erased within the retention period, so a restore cannot bring a person back for
+  longer than until the next start.
+- **Other contexts learn of it by person identifier.** The removal is published as an integration
+  event that names the person by person identifier alone, never by authenticated identity.
+
+A command for a further aggregate that fails for good is not sent again at start, because the
+person is already gone and raises no removal event anymore. It stays in the error queue, where the
+health check reports it.
 
 ## Persistence strategy
 
 Following the per-aggregate rule in [Patterns](../patterns.md):
 
-- **State-stored:** the person and the preferences are CRUD-shaped, where full edit history has no
-  clear business value.
+- **State-stored:** the person, including its preferences, and the authenticated identity are
+  CRUD-shaped, where full edit history has no clear business value.
 - **Event-sourced:** the **body measurement history** — weight, height and daily activity level over
   time, one stream per person — is append-only by nature and carries genuine analytical value,
   including retroactive corrections.
