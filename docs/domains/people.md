@@ -68,28 +68,45 @@ other than People ever sees an identity-provider value.
 
 The identity a person signs in with, as the identity provider issues it: its issuer together with
 its subject, so that two identity providers never collide. It is an aggregate of its own, keyed by
-that identity and holding the person identifier it belongs to. The BFF knows only the authenticated
-identity and asks People for the person identifier through it; from there on everything uses the
-person identifier.
+a pseudonym of that identity and holding the person identifier it belongs to. The BFF knows only
+the authenticated identity and asks People for the person identifier through it; from there on
+everything uses the person identifier.
 
-- **Keyed by the identity itself.** Because the authenticated identity is the key, a second mapping
-  for the same identity fails when it is stored. Two concurrent first calls therefore never create
-  two persons. A lookup in a read model could not guarantee that, because a read model is updated
-  only after the write has committed.
+- **Keyed by a pseudonym of the identity.** People computes the key as an HMAC of the issuer and
+  the subject with a secret of its own, and never stores the issuer or the subject. Signing in
+  computes the same pseudonym again and loads the aggregate by it. Without the secret, a pseudonym
+  can neither be traced back to its identity nor computed from it, so no database, event or backup
+  of People holds an identity-provider value.
+- **A second mapping fails.** Because the pseudonym is the key, a second mapping for the same
+  identity fails when it is stored. Two concurrent first calls therefore never create two persons.
+  A lookup in a read model could not guarantee that, because a read model is updated only after
+  the write has committed.
 - **The person is created on first use.** The first time an unknown authenticated identity arrives,
-  People maps it to a newly generated person identifier, and the person is then created for that
-  identifier in a step of its own. For the short time in between, the mapping exists and the person
-  does not yet.
-- **Found by person identifier through a read model.** A read model of People lists the
-  authenticated identities by the person identifier they hold, so that removing a person finds
-  every one of them. It is used only for removing; signing in always goes through the aggregate's
-  key. Its delay does not matter here, because a mapping exists before its person does. It holds
-  the identities in plaintext and drops them when the person is removed. The person itself does
-  not carry its authenticated identity.
+  People maps its pseudonym to a newly generated person identifier, and the person is then created
+  for that identifier in a step of its own, holding that pseudonym. For the short time in between,
+  the mapping exists and the person does not yet.
+- **The person lists its pseudonyms.** The person holds the pseudonyms of every authenticated
+  identity that points to it, so that removing the person finds every one of them without a read
+  model. The list is used only for removing; signing in always goes through the aggregate's key.
+- **The secret is kept like the master key.** It is a secret of the hosted system, as described in
+  [Hosting](../hosting.md#secrets). Losing it loses every mapping: no sign-in would find its person
+  again, and each would create a new, empty person.
 - **Changing the identity provider** needs the new identities mapped to the existing person
   identifiers before the switch, as a migration; otherwise the first sign-in with a new identity
-  creates a new, empty person. Several authenticated identities may point to the same person
+  creates a new, empty person. Each new mapping is an aggregate of its own, and a reaction to it
+  adds its pseudonym to the person. Several authenticated identities may point to the same person
   identifier, so an old and a new identity provider can work side by side for a transition.
+- **The secret is replaced only when it has leaked.** A new secret gives every identity a new
+  pseudonym, and since the issuer and the subject are not stored, People cannot compute the new
+  pseudonyms in advance. A leaked secret on its own reveals little: together with People's
+  database, it only confirms whether an identity someone already knows signs in to VitalSync. On a
+  leak, the new secret becomes current and the old one is kept for a transition. A sign-in that
+  finds no mapping under the new pseudonym tries the old one; on a hit, the new pseudonym is mapped
+  to the same person and the old mapping is removed, as when changing the identity provider. The
+  transition lasts 30 days. When it ends, the old secret is deleted, and every person that still
+  lists only pseudonyms of the old secret is removed as described in
+  [Removing a person](#removing-a-person): a person who has not signed in by then loses the account
+  and its data in every context.
 
 ### Body measurement and daily activity
 
@@ -191,13 +208,15 @@ starts with the person and fans out from there:
   erased, and then sends the command that removes the person. Thessera's record of erased persons
   is the only list of erasures in the system.
 - **The person announces its removal.** Removing the person raises a removal event that carries
-  the person identifier and nothing else. It carries no personal data, because it is raised after
-  the key is deleted, when personal data can no longer be encrypted.
+  the person identifier and the pseudonyms of its authenticated identities, and nothing else. It
+  carries no marked personal data, because it is raised after the key is deleted, when personal
+  data can no longer be encrypted. The pseudonyms need no encryption, because only People's secret
+  links them to an identity.
 - **Each further aggregate is removed by a command of its own.** A reaction to the removal event
-  sends one command for the body measurement history and one command for the authenticated
-  identities of the person. The latter finds them in the read model and removes each identity by a
-  command of its own. Each command runs in its own transaction and is retried on failure, so People
-  is consistent again shortly after, not at the moment the person is removed.
+  sends one command for the body measurement history and one command per pseudonym, which removes
+  that authenticated identity. It needs nothing but the event to do so. Each command runs in its
+  own transaction and is retried on failure, so People is consistent again shortly after, not at
+  the moment the person is removed.
 - **Removing what is already gone succeeds.** Every removal command treats a missing aggregate as
   success, because it may run more than once.
 - **Erasures are applied again at start.** Thessera sends the removal command again at every start
@@ -209,9 +228,9 @@ starts with the person and fans out from there:
 
 A command for a further aggregate that fails for good is not sent again at start, because the
 person is already gone and raises no removal event anymore. It stays in the error queue, where the
-health check reports it. An authenticated identity added only moments before its person is removed
-may not be in the read model yet and then stays behind; this can happen only while identities are
-being migrated to a new identity provider.
+health check reports it. An authenticated identity mapped only moments before its person is removed
+may not be on the person's list yet and then stays behind; this can happen only while identities
+are being migrated to a new identity provider.
 
 ## Persistence strategy
 
@@ -271,8 +290,5 @@ the form `people.<event>`, and every event names the person by person identifier
   under data-protection law?
 - Should a dedicated data-protection capability later hold the record of exports, and the record of
   erasures that Thessera keeps in the key store today?
-- How does a command that finds several authenticated identities in a read model send one command
-  per identity, the Thessera way? A reaction to an event may not load anything, and a handler that
-  sends further commands is not one of Thessera's building blocks.
 - Who delivers notifications such as household invitations or newly granted data sharing — People
   itself, or a separate notification capability shared by all contexts?

@@ -95,6 +95,10 @@ chosen when deploying for the first time. `aspire deploy` keeps them on the comp
 by the owner's Windows account, because every redeployment needs them, and the owner keeps them in
 a password manager as well. They are never committed and never copied into a backup.
 
+People's secret for the [pseudonyms of authenticated identities](./domains/people.md#authenticated-identity)
+is one of them. Losing it loses every person's sign-in, so it is kept as carefully as the master key
+of the key store.
+
 ## How the owner reaches it
 
 **Every published port is bound to the computer's loopback address, and Tailscale is the only way
