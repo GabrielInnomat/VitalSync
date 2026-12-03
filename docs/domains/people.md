@@ -80,8 +80,12 @@ person identifier.
   People maps it to a newly generated person identifier, and the person is then created for that
   identifier in a step of its own. For the short time in between, the mapping exists and the person
   does not yet.
-- **The person knows its authenticated identity.** The person carries the identity it was created
-  for, so that removing the person can remove the mapping as well.
+- **Found by person identifier through a read model.** A read model of People lists the
+  authenticated identities by the person identifier they hold, so that removing a person finds
+  every one of them. It is used only for removing; signing in always goes through the aggregate's
+  key. Its delay does not matter here, because a mapping exists before its person does. It holds
+  the identities in plaintext and drops them when the person is removed. The person itself does
+  not carry its authenticated identity.
 - **Changing the identity provider** needs the new identities mapped to the existing person
   identifiers before the switch, as a migration; otherwise the first sign-in with a new identity
   creates a new, empty person. Several authenticated identities may point to the same person
@@ -187,11 +191,13 @@ starts with the person and fans out from there:
   erased, and then sends the command that removes the person. Thessera's record of erased persons
   is the only list of erasures in the system.
 - **The person announces its removal.** Removing the person raises a removal event that carries
-  the person identifier and the authenticated identity, and nothing else.
+  the person identifier and nothing else. It carries no personal data, because it is raised after
+  the key is deleted, when personal data can no longer be encrypted.
 - **Each further aggregate is removed by a command of its own.** A reaction to the removal event
-  sends one command for the body measurement history and one for the authenticated identity. Each
-  runs in its own transaction and is retried on failure, so People is consistent again shortly
-  after, not at the moment the person is removed.
+  sends one command for the body measurement history and one command for the authenticated
+  identities of the person. The latter finds them in the read model and removes each identity by a
+  command of its own. Each command runs in its own transaction and is retried on failure, so People
+  is consistent again shortly after, not at the moment the person is removed.
 - **Removing what is already gone succeeds.** Every removal command treats a missing aggregate as
   success, because it may run more than once.
 - **Erasures are applied again at start.** Thessera sends the removal command again at every start
@@ -203,7 +209,9 @@ starts with the person and fans out from there:
 
 A command for a further aggregate that fails for good is not sent again at start, because the
 person is already gone and raises no removal event anymore. It stays in the error queue, where the
-health check reports it.
+health check reports it. An authenticated identity added only moments before its person is removed
+may not be in the read model yet and then stays behind; this can happen only while identities are
+being migrated to a new identity provider.
 
 ## Persistence strategy
 
@@ -261,7 +269,10 @@ the form `people.<event>`, and every event names the person by person identifier
   week and the colour theme?
 - How does exporting a person's data on request work across all contexts, as health data requires
   under data-protection law?
-- Should a dedicated data-protection capability later hold the record of erasures and exports,
-  instead of each context keeping its own?
+- Should a dedicated data-protection capability later hold the record of exports, and the record of
+  erasures that Thessera keeps in the key store today?
+- How does a command that finds several authenticated identities in a read model send one command
+  per identity, the Thessera way? A reaction to an event may not load anything, and a handler that
+  sends further commands is not one of Thessera's building blocks.
 - Who delivers notifications such as household invitations or newly granted data sharing — People
   itself, or a separate notification capability shared by all contexts?
