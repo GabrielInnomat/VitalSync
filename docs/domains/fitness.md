@@ -105,13 +105,13 @@ duration and estimated energy expenditure. Sessions can be recorded live while t
 retroactively. Free activities contribute to active energy expenditure and activity history, not to
 exercise-specific progression.
 
-Each session records the **local calendar day** it counts for, determined once in the person's time
-zone, as described in [Patterns](../patterns.md#time-and-calendar-days).
+Each session records the **local calendar day** it counts for, chosen by the person and today by
+default, as described in [Patterns](../patterns.md#time-and-calendar-days).
 
 ### Active energy expenditure
 
 The active calories burned during a completed workout session. Fitness calculates a default
-estimate using the recorded activity together with the latest body weight, date of birth and
+estimate using the recorded activity together with the current body weight, date of birth and
 biological sex cached locally from [People](./people.md), and allows the user to override the value manually (for example with a
 reading from a smartwatch). Only explicitly completed sessions contribute to active energy
 expenditure.

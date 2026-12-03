@@ -135,8 +135,8 @@ Consumption does not require a plan entry. A user can record unplanned recipes, 
 entries with estimated nutritional values (such as restaurant or takeaway food) at any time. Free
 entries contribute to nutrient intake, not to recipe history or recipe suggestions.
 
-Each consumption records the **local calendar day** it counts for, determined once in the person's
-time zone, as described in [Patterns](../patterns.md#time-and-calendar-days).
+Each consumption records the **local calendar day** it counts for, chosen by the person and today by
+default, as described in [Patterns](../patterns.md#time-and-calendar-days).
 
 ### Dietary profile
 

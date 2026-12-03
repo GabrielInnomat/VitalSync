@@ -73,12 +73,20 @@ Timestamped physical and lifestyle facts about a person over time. In the initia
 sedentary versus physically active work), all recorded as histories rather than overwritten single
 values so growth, job changes and long-term trends remain accurate across past periods.
 
-Each entry records the instant it was taken and the **local calendar day** the person saw at that
-moment. The calendar day is kept as a fact and never recomputed, so a later change of time zone
-never moves a past entry to another day.
+Each entry records the instant it was recorded and the **local calendar day** it counts for, as
+described in [Patterns](../patterns.md#time-and-calendar-days): the person chooses the day, so
+yesterday's weight can be entered today, and without a choice it is today.
+
+- **One value per day.** Weight, height and daily activity level each hold at most one value per
+  calendar day.
+- **A second value corrects the first.** Recording a value for a day that already has one replaces
+  it as a correction. The replaced value stays in the event-sourced history.
+- **A value holds until the next one.** Each value applies from its day until a later day has a
+  value of its own. The current value is the one with the latest day, not the one recorded last, so
+  entering yesterday's weight never replaces today's.
 
 Downstream contexts take only what they need from these events — for example,
-[Fitness](./fitness.md) keeps the latest weight together with date of birth and biological sex
+[Fitness](./fitness.md) keeps the current weight together with date of birth and biological sex
 locally for active energy estimates, while [Health Analytics](./health-analytics.md) retains the
 full history for trends and energy balance.
 
@@ -163,7 +171,7 @@ the form `people.<event>`, and every event names the person by person identifier
   - Profile created or changed, including the baseline physiological attributes — consumed by
     [Fitness](./fitness.md) and [Health Analytics](./health-analytics.md).
   - Body weight, height or daily activity level recorded or corrected — consumed by
-    [Fitness](./fitness.md) (latest body weight) and [Health Analytics](./health-analytics.md)
+    [Fitness](./fitness.md) (current body weight) and [Health Analytics](./health-analytics.md)
     (full time series).
   - Time zone changed — consumed by [Nutrition](./nutrition.md) and [Fitness](./fitness.md) to
     determine the day of a consumption or a session.

@@ -281,10 +281,12 @@ infrastructure maps domain events to integration events.
 Every point in time is stored as an **instant in UTC**.
 
 A fact that belongs to a day — a measurement, a meal, a workout — also stores the **local calendar
-day** it counts for, determined once in the person's time zone when the fact is recorded. The
-calendar day is a fact in its own right and is never recomputed from the instant. A later change of
-time zone, travel or a daylight-saving switch therefore never moves a past fact to another day, and
-daily and weekly figures stay as they were when they were recorded.
+day** it counts for, next to the instant it was recorded. The person chooses the day when recording
+the fact, so a fact can be entered for an earlier day; without a choice it is today in the person's
+time zone. A day in the future is rejected. The calendar day is a fact in its own right and is never
+recomputed from the instant. A later change of time zone, travel or a daylight-saving switch
+therefore never moves a past fact to another day, and daily and weekly figures stay as they were
+when they were recorded.
 
 The time zone and the first day of the week are owned by [People](./domains/people.md) as
 preferences, so every context uses one definition of "day" and "week".

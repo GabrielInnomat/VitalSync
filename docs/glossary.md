@@ -39,9 +39,9 @@ code. It is valid inside its context only.
 
 ### Local calendar day
 
-The day a fact counts for, as the person saw it in their own time zone when recording it. It is
-stored next to the UTC instant and never recomputed, so a later change of time zone never moves a
-past fact to another day.
+The day a fact counts for, chosen by the person when recording it and today in their own time zone
+by default. It is stored next to the UTC instant of the recording and never recomputed, so a later
+change of time zone never moves a past fact to another day.
 
 ### Person identifier
 
