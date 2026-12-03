@@ -161,17 +161,21 @@ weeks.
 
 ### Removing a person
 
-Removing a person erases their personal data **physically**, in People and in every other context.
-Nothing is kept in encrypted or anonymized form.
+Removing a person erases their personal data **physically** in People and in every other context,
+and **crypto-shreds** every copy that physical deletion cannot reach, as described in
+[Patterns](../patterns.md#erasing-personal-data).
 
 - **Everything is found by person identifier.** Every context stores the personal data it holds so
   that it can be found by the person identifier alone.
 - **Every context erases completely.** People publishes that the person was removed, and each
   context deletes what it holds about that person from its write database, its event store and its
   read database. An event-sourced stream is deleted as a whole.
-- **Backups do not bring data back.** Backups expire after a bounded retention period, and every
-  context keeps the identifiers of the persons it has erased so that it can apply its erasures again
-  after a restore, as described in [Patterns](../patterns.md#erasing-personal-data) and
+- **The person's key exists from the start.** People creates the person's key in the shared key
+  store when it creates the person, so every context can encrypt the person's data from then on.
+  Personal data in People's events, its integration events included, is marked, so it is encrypted
+  with that key.
+- **Backups do not bring data back.** Backups expire after a bounded retention period, and People
+  applies its erasures again after a restore, as described in
   [Hosting](../hosting.md#backups).
 
 Within People, the person's data spans three aggregates — the person, the body measurement history
@@ -179,9 +183,9 @@ and the authenticated identity — and one command changes one aggregate. The re
 starts with the person and fans out from there:
 
 - **Thessera starts the erasure.** People erases a person through Thessera's erasure for personal
-  data: it deletes the person's encryption key, records the person identifier as erased, and then
-  sends the command that removes the person. People keeps no list of its own; Thessera's record of
-  erased persons is that list.
+  data: it deletes the person's key from the shared key store, records the person identifier as
+  erased, and then sends the command that removes the person. Thessera's record of erased persons
+  is the only list of erasures in the system.
 - **The person announces its removal.** Removing the person raises a removal event that carries
   the person identifier and the authenticated identity, and nothing else.
 - **Each further aggregate is removed by a command of its own.** A reaction to the removal event
@@ -192,7 +196,8 @@ starts with the person and fans out from there:
   success, because it may run more than once.
 - **Erasures are applied again at start.** Thessera sends the removal command again at every start
   for each person erased within the retention period, so a restore cannot bring a person back for
-  longer than until the next start.
+  longer than until the next start. A restored person raises the removal event again, so every other
+  context erases its restored data again too.
 - **Other contexts learn of it by person identifier.** The removal is published as an integration
   event that names the person by person identifier alone, never by authenticated identity.
 

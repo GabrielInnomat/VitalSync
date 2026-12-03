@@ -94,6 +94,12 @@ never shared with another context.
 There are no foreign keys, joins or transactions across databases. Consistency between contexts is
 achieved through integration events, not through the database.
 
+**The key store is the one database shared by every context.** `vitalsync-keys` holds the key per
+person that encrypts their personal data, as described in
+[Patterns](./patterns.md#erasing-personal-data). It belongs to no context and is platform
+infrastructure, like the broker. People creates and deletes the keys in it; every other context only
+reads them.
+
 Today all databases live on one shared PostgreSQL server. Moving a context's databases onto a
 dedicated server later is a supported, non-breaking migration: a connection-string change and a data
 move, touching no application code.
@@ -105,6 +111,8 @@ The system is composed and run by the .NET Aspire AppHost in `src/Aspire/VitalSy
 - **`messaging`** — the RabbitMQ broker, with the management plugin and a data volume.
 - **`postgres`** — the single relational engine, with pgAdmin and a data volume.
 - **`<context>-write` and `<context>-read`** — the database pair each context owns.
+- **`vitalsync-keys`** — the key store shared by every context. It arrives together with the first
+  context that marks personal data.
 - **`<context>-migration-service`** — the migration worker, which runs to completion before its
   service starts.
 - **`people-service`, `nutrition-service`, `fitness-service`, `health-analytics-service`** — the

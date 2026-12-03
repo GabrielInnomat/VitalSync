@@ -155,12 +155,17 @@ before it counts.**
   it against the manifest and starts the services again. Roles that already exist are left as they
   are, so a restore never replaces a password the running system uses.
 - **Erasures after a restore** — a restore must not bring back personal data that was
-  [erased](./patterns.md#erasing-personal-data) after the backup was taken. Every context keeps the
-  identifiers of the persons it has erased in its write database, which a restore replaces as
-  well. A restore into the running system therefore reads every context's list before replacing
-  the databases and writes it back afterwards, and each context erases every listed person again.
-  If the running system itself is lost, only the erasures since the newest backup are missing.
-  This arrives together with the first context that erases personal data.
+  [erased](./patterns.md#erasing-personal-data) after the backup was taken. Personal data that is
+  encrypted stays unreadable, because its key is gone and the key store is never restored with the
+  data. Plaintext comes back with its database, so a restore always replaces every database of every
+  context together, never a single one. At its next start People removes every restored person
+  that was erased since, and publishes the removal again, so every context erases its restored data
+  again. No context keeps a list of erasures of its own.
+- **The key store** — `vitalsync-keys` is backed up on its own. It is not restored with the data,
+  because the keys of erased persons would come back with it. It is restored only when it is lost
+  itself; the erasures since its newest backup are then lost with it. Its master key is kept like
+  the other secrets; without it, no encrypted personal data can be read. This arrives together with
+  the first context that marks personal data.
 - **The broker** — its volume is not backed up. Integration events leave a service through its
   outbox, which lives in that service's database, so the databases are what has to survive. This
   is to be confirmed once real messages flow.

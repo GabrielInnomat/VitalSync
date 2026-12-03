@@ -86,7 +86,8 @@ Bounded-context decomposition is iterative — see `docs/domains/`.
 - Layer separation is mandatory; dependencies point inward. A contract lives in the innermost layer
   that _consumes_ it.
 - Each bounded context owns a **write + read database pair**, never shared, no cross-database FKs,
-  joins or transactions.
+  joins or transactions. The one database every context shares is the key store `vitalsync-keys`,
+  which belongs to no context; see `docs/architecture.md`.
 - `AddThessera` is called **exactly once** per host.
 - **VitalSync follows Thessera's way.** Where Thessera provides a building block or shows how
   something is done — in its package READMEs, its examples and its architecture decisions —

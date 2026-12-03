@@ -293,8 +293,8 @@ preferences, so every context uses one definition of "day" and "week".
 
 ## Erasing personal data
 
-Personal data is erased **physically**. It is never kept in encrypted or anonymized form in place
-of deletion.
+Personal data is erased **physically** wherever a context can reach it, and **crypto-shredded**
+wherever it cannot: in messages on their way, in other contexts' copies and in backups.
 
 - **Everything is found by person identifier.** Every context stores the personal data it holds so
   that it can be found by the person identifier alone, without a scan of foreign keys or payloads.
@@ -302,11 +302,20 @@ of deletion.
   was removed, each context deletes what it holds about that person from its write database, its
   event store and its read database. An event-sourced stream is deleted as a whole, not masked,
   so a rebuild cannot bring the data back.
-- **Every context remembers its own erasures.** Each context keeps the identifiers of the persons
-  it has erased — and nothing else about them — in its write database, in the same form in every
-  context. It depends on no other context to know what it has erased. People is the exception: it
-  keeps them in Thessera's record of erased persons, as described in
-  [People](./domains/people.md#removing-a-person).
-- **Backups do not bring data back.** Backups expire after a bounded retention period, and each
-  context applies its erasures again after a restore, as described in
-  [Hosting](./hosting.md#backups).
+- **Personal data in events and messages is encrypted with the person's key.** Fields marked as
+  personal data are stored encrypted, with one key per person, in event streams, in the messages
+  of outboxes, inboxes and dead letters, and in integration events. Deleting the key makes every
+  such copy unreadable at once, in every context and in every backup. Every context may mark fields
+  in its own events; which fields it marks is decided when the context is modelled. Read models and
+  the columns of state-stored aggregates hold plaintext, so for them only physical deletion counts.
+- **One key store for the whole system.** The keys live in the database `vitalsync-keys`, which
+  belongs to no context, as described in [Architecture](./architecture.md#database-topology).
+  People owns the persons, so it alone creates and deletes keys, and it creates a person's key
+  when it creates the person. Every other context is connected read-only: it encrypts and decrypts
+  with a key People has created and never creates or deletes one. Every context needs the key
+  store to be reachable to read or write a marked field, and holds its master key.
+- **People remembers the erasures.** Thessera's record of erased persons in the key store is the
+  only list of erasures in the system; no other context keeps one. People applies these erasures
+  again at every start, as described in [People](./domains/people.md#removing-a-person).
+- **Backups do not bring data back.** Backups expire after a bounded retention period, and the key
+  store is never restored together with the data, as described in [Hosting](./hosting.md#backups).
