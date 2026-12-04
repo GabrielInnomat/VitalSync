@@ -4,10 +4,10 @@ The business domain concerned with who a person is inside VitalSync, how their b
 and daily activity evolve over time, which household they belong to, who may view their personal
 data, and their cross-domain defaults.
 
-**Status:** the bounded context is cut but not implemented. The service exists as a skeleton without
-domain code, so everything below describes intent rather than shipped behavior. Implementation
-starts with the profile, body measurements and daily activity, the time zone and first day of the
-week, and removing a person; households and data sharing follow later.
+**Status:** the bounded context is cut, and its domain layer exists: the person with its
+preferences, the measurement history and the authenticated identity. The application layer and
+everything above it are not implemented yet, so the rest of this document still describes intent
+rather than shipped behavior. Households and data sharing follow later.
 
 ## Purpose
 
@@ -30,8 +30,8 @@ allergies, intolerances and dietary forms to [Nutrition](./nutrition.md).
 
 ## Use cases
 
-- Maintain a personal profile (display name and optional baseline physiological attributes such as
-  date of birth and biological sex).
+- Maintain a personal profile (display name, an optional profile picture and optional baseline
+  physiological attributes such as date of birth and biological sex).
 - Record and correct body measurements and everyday activity level over time — initially body
   weight, height and daily activity level (such as sedentary office work versus physically demanding
   work), all tracked as histories.
@@ -48,11 +48,18 @@ allergies, intolerances and dietary forms to [Nutrition](./nutrition.md).
 
 ### Person
 
-The domain representation of an authenticated user. It carries a display name and optional
-slow-changing physiological baseline attributes — **date of birth** and **biological sex** — needed
-by downstream formulas.
+The domain representation of an authenticated user. It carries a display name, an optional profile
+picture and optional slow-changing physiological baseline attributes — **date of birth** and
+**biological sex** — needed by downstream formulas.
 
-- **Display name** — required, trimmed, and 1 to 100 characters long.
+- **Display name** — required, trimmed, and 1 to 100 characters long. A new person takes it from
+  the login: the name the identity provider issues, or the e-mail address when it issues none. The
+  person can change it afterwards, so every person has a display name from the start, which is
+  what an avatar's initials are drawn from.
+- **Profile picture** — optional, and only ever uploaded by the person; a picture the identity
+  provider offers is not taken over. It is a square JPEG, PNG or WebP image of at most 2 MB. The
+  person refers to the picture, and the picture itself is stored apart from the person in People's
+  write database. A new picture replaces the previous one.
 - **Date of birth** — any day before today. There is no minimum age. For now, the energy formulas
   used downstream are applied to adults only, so for a person under 18 every calculation that
   depends on age stays unavailable.
@@ -81,23 +88,36 @@ the authenticated identity and asks People for the person identifier through it;
 everything uses the person identifier.
 
 - **Keyed by a pseudonym of the identity.** People computes the key as an HMAC of the issuer and
-  the subject with a secret of its own, and never stores the issuer or the subject. Signing in
-  computes the same pseudonym again and loads the aggregate by it. Without the secret, a pseudonym
-  can neither be traced back to its identity nor computed from it, so no database, event or backup
-  of People holds an identity-provider value.
+  the subject with a secret of its own, through Thessera's keyed pseudonyms, and never stores the
+  issuer or the subject. The purpose it passes is `authenticated-identity` and never changes,
+  because a changed purpose gives every identity a new pseudonym. Signing in computes the same
+  pseudonym again and loads the aggregate by it. Without the secret, a pseudonym can neither be
+  traced back to its identity nor computed from it, so no database, event or backup of People holds
+  an identity-provider value.
 - **A second mapping fails.** Because the pseudonym is the key, a second mapping for the same
   identity fails when it is stored. Two concurrent first calls therefore never create two persons.
   A lookup in a read model could not guarantee that, because a read model is updated only after
   the write has committed.
 - **The person is created on first use.** The first time an unknown authenticated identity arrives,
   People maps its pseudonym to a newly generated person identifier, and the person is then created
-  for that identifier in a step of its own, holding that pseudonym. For the short time in between,
-  the mapping exists and the person does not yet.
+  for that identifier in a step of its own, holding that pseudonym. The mapping carries the display
+  name from the login for that step, marked as personal data. For the short time in between, the
+  mapping exists and the person does not yet.
+- **A new person and an existing person are mapped differently.** Mapping an identity to a newly
+  generated person identifier and mapping it to a person who already exists, as when changing the
+  identity provider or replacing the secret, are two different events. The reaction to the first
+  creates the person, the reaction to the second only adds the pseudonym to it, so a person that no
+  longer exists is never created again by a late mapping.
 - **The person lists its pseudonyms.** The person holds the pseudonyms of every authenticated
   identity that points to it, so that removing the person finds every one of them without a read
   model. The list is used only for removing; signing in always goes through the aggregate's key.
   Adding a pseudonym the person already lists changes nothing, and adding one to a person that no
   longer exists succeeds without effect, because the reaction that adds it may run more than once.
+- **A mapping to a removed person is replaced at sign-in.** Signing in checks that the person's key
+  still exists in the shared key store. The key exists from the moment the person identifier is
+  generated until the person is erased, so this check is consistent right after the first sign-in,
+  which a read model would not be. If the key is gone, the sign-in removes the mapping and maps the
+  identity to a new person, as on first use.
 - **The secret is kept like the master key.** It is a secret of the hosted system, as described in
   [Hosting](../hosting.md#secrets). Losing it loses every mapping: no sign-in would find its person
   again, and each would create a new, empty person.
@@ -111,12 +131,13 @@ everything uses the person identifier.
   pseudonyms in advance. A leaked secret on its own reveals little: together with People's
   database, it only confirms whether an identity someone already knows signs in to VitalSync. On a
   leak, the new secret becomes current and the old one is kept for a transition. Every pseudonym
-  carries the version of the secret that produced it, a building block proposed for Thessera in
-  gaweCodes/Thessera#38. A sign-in that finds no mapping under the new pseudonym tries the old
-  one; on a hit, the new pseudonym is mapped to the same person and the old mapping is removed, as
-  when changing the identity provider, and a reaction to that removal takes the old pseudonym off
-  the person's list. The transition lasts 30 days. When it ends, the old secret is deleted, and every person that still
-  lists only pseudonyms of the old secret is removed as described in
+  carries the version of the secret that produced it in its value. A sign-in looks the identity up
+  under every secret, the current one first; on a hit under an older secret, the new pseudonym is
+  mapped to the same person and the old mapping is removed in the same transaction, as when
+  changing the identity provider, and a reaction to that removal takes the old pseudonym off the
+  person's list. The transition lasts 30 days. When it ends, the old secret is deleted, and every
+  person that still lists only pseudonyms of the old secret, recognised by the version in their
+  value, is removed as described in
   [Removing a person](#removing-a-person): a person who has not signed in by then loses the account
   and its data in every context.
 
@@ -217,7 +238,8 @@ and **crypto-shreds** every copy that physical deletion cannot reach, as describ
   context deletes what it holds about that person from its write database, its event store and its
   read database. An event-sourced stream is deleted as a whole.
 - **The person's key exists from the start.** People creates the person's key in the shared key
-  store when it creates the person, so every context can encrypt the person's data from then on.
+  store when it generates the person identifier, before the mapping that carries the display name
+  is stored, so every context can encrypt the person's data from then on.
   Personal data in People's events, its integration events included, is marked, so it is encrypted
   with that key.
 - **Backups do not bring data back.** Backups expire after a bounded retention period, and People
@@ -255,14 +277,17 @@ A command for a further aggregate that fails for good is not sent again at start
 person is already gone and raises no removal event anymore. It stays in the error queue, where the
 health check reports it. An authenticated identity mapped only moments before its person is removed
 may not be on the person's list yet and then stays behind; this can happen only while identities
-are being migrated to a new identity provider.
+are being migrated to a new identity provider or to a new secret. Its next sign-in replaces it, as
+described in [Authenticated identity](#authenticated-identity).
 
 ## Persistence strategy
 
 Following the per-aggregate rule in [Patterns](../patterns.md):
 
 - **State-stored:** the person, including its preferences, and the authenticated identity are
-  CRUD-shaped, where full edit history has no clear business value.
+  CRUD-shaped, where full edit history has no clear business value. The profile picture is stored
+  in People's write database apart from the person, as plaintext, so removing the person deletes it
+  physically.
 - **Event-sourced:** the **measurement history** — weight, height and daily activity level over
   time, one stream per person — is append-only by nature and carries genuine analytical value,
   including retroactive corrections.

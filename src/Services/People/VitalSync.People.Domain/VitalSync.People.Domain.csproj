@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <PackageReference Include="GaWeCodes.Thessera.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="GaWeCodes.Thessera.Domain" />
   </ItemGroup>
 
 </Project>

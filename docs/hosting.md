@@ -97,7 +97,9 @@ a password manager as well. They are never committed and never copied into a bac
 
 People's secret for the [pseudonyms of authenticated identities](./domains/people.md#authenticated-identity)
 is one of them. Losing it loses every person's sign-in, so it is kept as carefully as the master key
-of the key store.
+of the key store. It is at least 32 random bytes, written in Base64, and never the master key
+itself. Each secret has a version number; replacing it adds a secret under the next version, which
+becomes current, and keeps the old one until the transition ends.
 
 ## How the owner reaches it
 

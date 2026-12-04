@@ -4,11 +4,11 @@ Automated tests cover the services and their integrations. This document describ
 at which level and the principles behind it; the tools themselves are described in
 [Technologies](./technologies.md).
 
-**Status:** the BFF and the services exist as skeletons without domain code. The People service has
-its test projects, each holding a placeholder test until its first real one exists, because a test
-project without tests fails the run; the BFF and the other services have none yet. The test
-categories and the project layout below describe intent for them; the sections from
-[Design token contrast](#design-token-contrast) onward describe tests that exist.
+**Status:** the BFF and the services exist as skeletons; only the People service has domain code so
+far, and its domain tests are real. Its other test projects each hold a placeholder test until their
+first real one exists, because a test project without tests fails the run; the BFF and the other
+services have none yet. The test categories and the project layout below describe intent for them;
+the sections from [Design token contrast](#design-token-contrast) onward describe tests that exist.
 
 ## Test categories
 
@@ -121,6 +121,15 @@ A project is recognised as a layer of a service by where it sits and what it is 
 service is checked the moment its folders exist. A project in a service folder that matches no
 layer fails the test instead of being ignored. Each rule is also tested against a small composition
 of two services, so a forbidden reference is proven to be caught rather than assumed to be.
+
+## Aggregate conventions and persisted names
+
+Each context's domain tests run the two checks Thessera ships for this. One verifies the storage
+conventions of every aggregate and domain event, so a missing persisted name or a public constructor
+fails in the test run instead of in a running host. The other compares every stream key shape, event
+name and serialized field against an approved snapshot kept next to the tests. A stored event whose
+field is renamed no longer finds it and silently reads the default, so a change to the snapshot is
+only approved when a field was added; anything else needs a successor event under a new name.
 
 ## Checks by hand
 

@@ -1,0 +1,108 @@
+aggregate-stream authenticated-identity/string
+
+aggregate-stream measurement-history/guid
+
+aggregate-stream person/guid
+
+domain-event authenticated-identity-mapped-to-existing-person-v1
+  PersonId : guid
+  Pseudonym : string
+
+domain-event authenticated-identity-mapped-to-new-person-v1
+  DisplayName : string
+  PersonId : guid
+  Pseudonym : string
+
+domain-event authenticated-identity-removed-v1
+  PersonId : guid
+  Pseudonym : string
+
+domain-event body-weight-corrected-v1
+  Day : dateonly
+  Kilograms : decimal
+  PersonId : guid
+  RecordedAt : datetimeoffset
+
+domain-event body-weight-recorded-v1
+  Day : dateonly
+  Kilograms : decimal
+  PersonId : guid
+  RecordedAt : datetimeoffset
+
+domain-event body-weight-removed-v1
+  Day : dateonly
+  PersonId : guid
+
+domain-event daily-activity-level-corrected-v1
+  Day : dateonly
+  Level : int
+  PersonId : guid
+  RecordedAt : datetimeoffset
+
+domain-event daily-activity-level-recorded-v1
+  Day : dateonly
+  Level : int
+  PersonId : guid
+  RecordedAt : datetimeoffset
+
+domain-event daily-activity-level-removed-v1
+  Day : dateonly
+  PersonId : guid
+
+domain-event first-day-of-week-changed-v1
+  FirstDayOfWeek : int
+  PersonId : guid
+
+domain-event height-corrected-v1
+  Centimetres : int
+  Day : dateonly
+  PersonId : guid
+  RecordedAt : datetimeoffset
+
+domain-event height-recorded-v1
+  Centimetres : int
+  Day : dateonly
+  PersonId : guid
+  RecordedAt : datetimeoffset
+
+domain-event height-removed-v1
+  Day : dateonly
+  PersonId : guid
+
+domain-event measurement-history-removed-v1
+  PersonId : guid
+
+domain-event person-created-v1
+  DisplayName : string
+  PersonId : guid
+  Pseudonym : string
+
+domain-event person-removed-v1
+  PersonId : guid
+  Pseudonyms : string[]
+
+domain-event profile-changed-v1
+  BiologicalSex : int?
+  DateOfBirth : dateonly?
+  DisplayName : string
+  PersonId : guid
+
+domain-event profile-picture-changed-v1
+  PersonId : guid
+  ProfilePictureId : guid
+
+domain-event profile-picture-removed-v1
+  PersonId : guid
+  ProfilePictureId : guid
+
+domain-event pseudonym-added-v1
+  PersonId : guid
+  Pseudonym : string
+
+domain-event pseudonym-removed-v1
+  PersonId : guid
+  Pseudonym : string
+
+domain-event time-zone-changed-v1
+  PersonId : guid
+  TimeZone : string
