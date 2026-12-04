@@ -52,6 +52,14 @@ The domain representation of an authenticated user. It carries a display name an
 slow-changing physiological baseline attributes — **date of birth** and **biological sex** — needed
 by downstream formulas.
 
+- **Display name** — required, trimmed, and 1 to 100 characters long.
+- **Date of birth** — any day before today. There is no minimum age. For now, the energy formulas
+  used downstream are applied to adults only, so for a person under 18 every calculation that
+  depends on age stays unavailable.
+- **Biological sex** — female, male or diverse. The energy formulas used downstream distinguish only
+  female and male, so with diverse every calculation that depends on it stays unavailable, and the
+  interface says so when diverse is chosen.
+
 All physiological attributes are optional. If they are missing, automatic calculations in
 downstream contexts (such as energy expenditure estimates or baseline energy needs) simply remain
 unavailable without blocking use of the application.
@@ -88,6 +96,8 @@ everything uses the person identifier.
 - **The person lists its pseudonyms.** The person holds the pseudonyms of every authenticated
   identity that points to it, so that removing the person finds every one of them without a read
   model. The list is used only for removing; signing in always goes through the aggregate's key.
+  Adding a pseudonym the person already lists changes nothing, and adding one to a person that no
+  longer exists succeeds without effect, because the reaction that adds it may run more than once.
 - **The secret is kept like the master key.** It is a secret of the hosted system, as described in
   [Hosting](../hosting.md#secrets). Losing it loses every mapping: no sign-in would find its person
   again, and each would create a new, empty person.
@@ -100,10 +110,12 @@ everything uses the person identifier.
   pseudonym, and since the issuer and the subject are not stored, People cannot compute the new
   pseudonyms in advance. A leaked secret on its own reveals little: together with People's
   database, it only confirms whether an identity someone already knows signs in to VitalSync. On a
-  leak, the new secret becomes current and the old one is kept for a transition. A sign-in that
-  finds no mapping under the new pseudonym tries the old one; on a hit, the new pseudonym is mapped
-  to the same person and the old mapping is removed, as when changing the identity provider. The
-  transition lasts 30 days. When it ends, the old secret is deleted, and every person that still
+  leak, the new secret becomes current and the old one is kept for a transition. Every pseudonym
+  carries the version of the secret that produced it, a building block proposed for Thessera in
+  gaweCodes/Thessera#38. A sign-in that finds no mapping under the new pseudonym tries the old
+  one; on a hit, the new pseudonym is mapped to the same person and the old mapping is removed, as
+  when changing the identity provider, and a reaction to that removal takes the old pseudonym off
+  the person's list. The transition lasts 30 days. When it ends, the old secret is deleted, and every person that still
   lists only pseudonyms of the old secret is removed as described in
   [Removing a person](#removing-a-person): a person who has not signed in by then loses the account
   and its data in every context.
@@ -113,16 +125,29 @@ everything uses the person identifier.
 Timestamped physical and lifestyle facts about a person over time. In the initial scope this covers
 **body weight**, **height** and **daily activity level** (non-exercise everyday movement such as
 sedentary versus physically active work), all recorded as histories rather than overwritten single
-values so growth, job changes and long-term trends remain accurate across past periods.
+values so growth, job changes and long-term trends remain accurate across past periods. Together
+they form the person's **measurement history**.
+
+- **Body weight** — in kilograms to one decimal place, from 1 to 500 kg.
+- **Height** — in whole centimetres, from 40 to 250 cm.
+- **Daily activity level** — one of four levels, each standing for a range of the physical activity
+  level (PAL) in the D-A-CH reference values that downstream energy formulas use: sedentary
+  (1.4–1.5), mostly sedentary (1.6–1.7), mostly standing or walking (1.8–1.9) and physically
+  demanding (2.0–2.4).
 
 Each entry records the instant it was recorded and the **local calendar day** it counts for, as
 described in [Patterns](../patterns.md#time-and-calendar-days): the person chooses the day, so
-yesterday's weight can be entered today, and without a choice it is today.
+yesterday's weight can be entered today, and without a choice it is today in the time zone of the
+person's [preferences](#preferences). Recording reads that time zone from People's own read model of
+the preferences, because a command changes only the measurement history; a change of time zone
+therefore applies to recording once the read model has caught up, moments later.
 
 - **One value per day.** Weight, height and daily activity level each hold at most one value per
   calendar day.
 - **A second value corrects the first.** Recording a value for a day that already has one replaces
   it as a correction. The replaced value stays in the event-sourced history.
+- **A value can be removed.** Removing the value of a day takes it back, so the value of the
+  latest earlier day holds again. The removed value stays in the event-sourced history.
 - **A value holds until the next one.** Each value applies from its day until a later day has a
   value of its own. The current value is the one with the latest day, not the one recorded last, so
   entering yesterday's weight never replaces today's.
@@ -177,8 +202,8 @@ removed with the person and stored alongside it.
 The time zone and the first day of the week are owned here so that [Nutrition](./nutrition.md),
 [Fitness](./fitness.md) and [Health Analytics](./health-analytics.md) share one definition of
 "day" and "week". Both have
-defaults suited to Switzerland, so a person who never sets them still gets consistent days and
-weeks.
+defaults suited to Switzerland — the time zone `Europe/Zurich` and Monday as the first day of the
+week — so a person who never sets them still gets consistent days and weeks.
 
 ### Removing a person
 
@@ -199,7 +224,7 @@ and **crypto-shreds** every copy that physical deletion cannot reach, as describ
   applies its erasures again after a restore, as described in
   [Hosting](../hosting.md#backups).
 
-Within People, the person's data spans three aggregates — the person, the body measurement history
+Within People, the person's data spans three aggregates — the person, the measurement history
 and the authenticated identity — and one command changes one aggregate. The removal therefore
 starts with the person and fans out from there:
 
@@ -213,7 +238,7 @@ starts with the person and fans out from there:
   data can no longer be encrypted. The pseudonyms need no encryption, because only People's secret
   links them to an identity.
 - **Each further aggregate is removed by a command of its own.** A reaction to the removal event
-  sends one command for the body measurement history and one command per pseudonym, which removes
+  sends one command for the measurement history and one command per pseudonym, which removes
   that authenticated identity. It needs nothing but the event to do so. Each command runs in its
   own transaction and is retried on failure, so People is consistent again shortly after, not at
   the moment the person is removed.
@@ -238,7 +263,7 @@ Following the per-aggregate rule in [Patterns](../patterns.md):
 
 - **State-stored:** the person, including its preferences, and the authenticated identity are
   CRUD-shaped, where full edit history has no clear business value.
-- **Event-sourced:** the **body measurement history** — weight, height and daily activity level over
+- **Event-sourced:** the **measurement history** — weight, height and daily activity level over
   time, one stream per person — is append-only by nature and carries genuine analytical value,
   including retroactive corrections.
 - **State-stored candidates, not yet decided:** household membership and active sharing grants.
@@ -251,7 +276,7 @@ the form `people.<event>`, and every event names the person by person identifier
 - **Published:**
   - Profile created or changed, including the baseline physiological attributes — consumed by
     [Fitness](./fitness.md) and [Health Analytics](./health-analytics.md).
-  - Body weight, height or daily activity level recorded or corrected — consumed by
+  - Body weight, height or daily activity level recorded, corrected or removed — consumed by
     [Fitness](./fitness.md) (current body weight) and [Health Analytics](./health-analytics.md)
     (full time series).
   - Time zone changed — consumed by [Nutrition](./nutrition.md) and [Fitness](./fitness.md) to
@@ -273,7 +298,7 @@ the form `people.<event>`, and every event names the person by person identifier
 
 - How should **managed or dependent people** (such as children or relatives who cannot manage their
   own accounts and sharing settings) be modeled later — separate accounts with a guardian
-  relationship, or managed profiles?
+  relationship, or managed profiles? Babies and children join VitalSync only this way.
 - What happens to existing household data in [Nutrition](./nutrition.md) (such as meal plans and
   shopping lists) when a person joins another household, leaves a shared household, or when the
   last member leaves?

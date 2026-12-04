@@ -114,7 +114,8 @@ The active calories burned during a completed workout session. Fitness calculate
 estimate using the recorded activity together with the current body weight, date of birth and
 biological sex cached locally from [People](./people.md), and allows the user to override the value manually (for example with a
 reading from a smartwatch). Only explicitly completed sessions contribute to active energy
-expenditure.
+expenditure. For now, the estimate is calculated for adults only; for a person under 18 it stays
+unavailable, and the manual value remains possible.
 
 ### Training motivation and rewards
 
@@ -141,7 +142,7 @@ None yet.
   duration, activity summary and active energy expenditure, which
   [Health Analytics](./health-analytics.md) would consume.
 - **Consumed candidates:** profile baseline attributes (date of birth, biological sex) and body
-  weight updates from [People](./people.md), used locally to estimate active energy expenditure
+  weight recorded, corrected or removed in [People](./people.md), used locally to estimate active energy expenditure
   without synchronous cross-service calls; the time zone and first day of the week from
   [People](./people.md), which define a session's day and the training week; and the removal of a
   person, which erases the personal data Fitness holds about them.

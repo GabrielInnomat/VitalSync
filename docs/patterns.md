@@ -308,6 +308,10 @@ wherever it cannot: in messages on their way, in other contexts' copies and in b
   such copy unreadable at once, in every context and in every backup. Every context may mark fields
   in its own events; which fields it marks is decided when the context is modelled. Read models and
   the columns of state-stored aggregates hold plaintext, so for them only physical deletion counts.
+- **An erased field reads as the default of its type.** A marked field declares no fallback of its
+  own, because every context deletes what it holds about the person anyway. The marked fields of a
+  domain event are primitive values rather than value objects, so an event whose fields read as
+  their defaults still rehydrates its aggregate without failing a validation.
 - **One key store for the whole system.** The keys live in the database `vitalsync-keys`, which
   belongs to no context, as described in [Architecture](./architecture.md#database-topology).
   People owns the persons, so it alone creates and deletes keys, and it creates a person's key

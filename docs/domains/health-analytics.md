@@ -71,7 +71,8 @@ Body data in [People](./people.md) is optional, and users do not log every singl
 Analytics never fabricates missing inputs:
 
 - When physiological baseline attributes or daily activity level are missing, baseline energy
-  expenditure is left unavailable rather than guessed.
+  expenditure is left unavailable rather than guessed. For now, it is calculated for adults only and
+  stays unavailable for a person under 18.
 - Days without confirmed consumption in [Nutrition](./nutrition.md) never count as zero calories
   eaten, so weekly and monthly averages reflect only days with recorded intake.
 
@@ -108,7 +109,8 @@ None yet.
 
 - **Consumed candidates:**
   - From [People](./people.md): profile baseline attributes (date of birth, biological sex), body
-    weight, height, daily activity level time series, the first day of the week, data-sharing
+    weight, height, daily activity level time series including removed values, the first day of
+    the week, data-sharing
     grants/revocations, and the removal of a person, which erases everything held about them.
   - From [Nutrition](./nutrition.md): recorded, corrected and deleted consumption carrying its
     nutritional values, and meal slots explicitly marked as nothing eaten.
