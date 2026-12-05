@@ -120,6 +120,9 @@ Bounded-context decomposition is iterative — see `docs/domains/`.
 implemented. Implementation detail belongs in the code, and anything about the platform building
 blocks belongs in the Thessera repository.
 
+Never refer to Thessera's architecture decision records — no link and no ADR number, in `docs/`, in
+code, in issues or anywhere else. Describe what VitalSync relies on in its own words.
+
 When a change affects architecture, update the affected document under `docs/`. Check the `*.md`
 files your change affects — including this one, whenever you find a gap or an ambiguity in the
 guidance here.

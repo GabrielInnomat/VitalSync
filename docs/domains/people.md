@@ -113,11 +113,14 @@ everything uses the person identifier.
   model. The list is used only for removing; signing in always goes through the aggregate's key.
   Adding a pseudonym the person already lists changes nothing, and adding one to a person that no
   longer exists succeeds without effect, because the reaction that adds it may run more than once.
-- **A mapping to a removed person is replaced at sign-in.** Signing in checks that the person's key
-  still exists in the shared key store. The key exists from the moment the person identifier is
-  generated until the person is erased, so this check is consistent right after the first sign-in,
-  which a read model would not be. If the key is gone, the sign-in removes the mapping and maps the
-  identity to a new person, as on first use.
+- **A mapping to a removed person is removed when it is read and by a sweep.** Signing in checks,
+  through Thessera's key check, that the person's key still exists in the shared key store. The key
+  exists from the moment the person identifier is generated until the person is erased, so this
+  check is consistent right after the first sign-in, which a read model would not be. If the key is
+  gone, the sign-in removes the mapping and answers that no person is mapped; the BFF then signs in
+  once more, which maps the identity to a new person, as on first use. A periodic sweep goes through
+  every mapping once a day and removes each one whose person's key is gone, one command per
+  mapping, so a mapping nobody signs in with again does not outlive its person by more than a day.
 - **The secret is kept like the master key.** It is a secret of the hosted system, as described in
   [Hosting](../hosting.md#secrets). Losing it loses every mapping: no sign-in would find its person
   again, and each would create a new, empty person.
@@ -277,8 +280,8 @@ A command for a further aggregate that fails for good is not sent again at start
 person is already gone and raises no removal event anymore. It stays in the error queue, where the
 health check reports it. An authenticated identity mapped only moments before its person is removed
 may not be on the person's list yet and then stays behind; this can happen only while identities
-are being migrated to a new identity provider or to a new secret. Its next sign-in replaces it, as
-described in [Authenticated identity](#authenticated-identity).
+are being migrated to a new identity provider or to a new secret. Its next sign-in or the next
+sweep removes it, as described in [Authenticated identity](#authenticated-identity).
 
 ## Persistence strategy
 
